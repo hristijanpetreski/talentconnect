@@ -5,7 +5,12 @@
         <!-- Session Status -->
         <x-auth-session-status class="text-center" :status="session('status')" />
 
-        <form method="POST" action="{{ route('register.store') }}" class="flex flex-col gap-6">
+        <form
+            method="POST"
+            action="{{ route('register.store') }}"
+            class="flex flex-col gap-6"
+            x-data="{ role: @js(old('role', '')) }"
+        >
             @csrf
             <!-- Name -->
             <flux:input
@@ -29,6 +34,53 @@
                 autocomplete="email"
                 placeholder="email@example.com"
             />
+
+            <fieldset class="space-y-3">
+                <legend class="text-sm font-medium text-zinc-800 dark:text-white">{{ __('I am') }}</legend>
+
+                <div class="flex flex-col gap-2">
+                    <label class="flex items-center gap-2 text-sm text-zinc-700 dark:text-zinc-200">
+                        <input
+                            type="radio"
+                            name="role"
+                            value="{{ \App\Enums\Role::Employer->value }}"
+                            class="size-4 border-zinc-300 text-zinc-800 focus:ring-zinc-800 dark:border-zinc-600 dark:bg-zinc-900"
+                            x-model="role"
+                            @checked(old('role') === \App\Enums\Role::Employer->value)
+                            required
+                        />
+                        <span>{{ __("I'm hiring") }}</span>
+                    </label>
+
+                    <label class="flex items-center gap-2 text-sm text-zinc-700 dark:text-zinc-200">
+                        <input
+                            type="radio"
+                            name="role"
+                            value="{{ \App\Enums\Role::Candidate->value }}"
+                            class="size-4 border-zinc-300 text-zinc-800 focus:ring-zinc-800 dark:border-zinc-600 dark:bg-zinc-900"
+                            x-model="role"
+                            @checked(old('role') === \App\Enums\Role::Candidate->value)
+                            required
+                        />
+                        <span>{{ __("I'm looking for a job") }}</span>
+                    </label>
+                </div>
+
+                @error('role')
+                    <p class="text-sm font-medium text-red-500 dark:text-red-400">{{ $message }}</p>
+                @enderror
+            </fieldset>
+
+            <div x-show="role === '{{ \App\Enums\Role::Employer->value }}'" x-cloak>
+                <flux:input
+                    name="company_name"
+                    :label="__('Company name')"
+                    :value="old('company_name')"
+                    type="text"
+                    autocomplete="organization"
+                    :placeholder="__('Company name')"
+                />
+            </div>
 
             <!-- Password -->
             <flux:input

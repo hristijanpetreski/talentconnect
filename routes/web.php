@@ -1,11 +1,20 @@
 <?php
 
+use App\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('home');
 
-Route::middleware(['auth', 'verified'])->group(function () {
-    Route::view('dashboard', 'dashboard')->name('dashboard');
+Route::get('dashboard', DashboardController::class)
+    ->middleware(['auth', 'verified'])
+    ->name('dashboard');
+
+Route::middleware(['auth', 'verified', 'role:candidate'])->group(function () {
+    Route::livewire('candidate/dashboard', 'pages::candidate.dashboard')->name('candidate.dashboard');
+});
+
+Route::middleware(['auth', 'verified', 'role:employer'])->prefix('employer')->name('employer.')->group(function () {
+    Route::livewire('dashboard', 'pages::employer.dashboard')->name('dashboard');
 });
 
 require __DIR__.'/settings.php';

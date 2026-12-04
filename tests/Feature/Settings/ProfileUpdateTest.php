@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\Role;
 use App\Models\User;
 use Livewire\Livewire;
 
@@ -61,6 +62,38 @@ test('email must be unique regardless of case', function () {
         ->set('email', 'Taken@Example.com')
         ->call('updateProfileInformation')
         ->assertHasErrors(['email']);
+});
+
+test('the profile form cannot change role or company name', function () {
+    $user = User::factory()->employer()->create([
+        'company_name' => 'Horizon Labs',
+    ]);
+
+    $this->actingAs($user);
+
+    Livewire::test('pages::settings.profile')
+        ->set('name', 'Elena Kostova')
+        ->set('email', $user->email)
+        ->call('updateProfileInformation')
+        ->assertHasNoErrors();
+
+    $user->refresh();
+
+    expect($user->name)->toBe('Elena Kostova')
+        ->and($user->role)->toBe(Role::Employer)
+        ->and($user->company_name)->toBe('Horizon Labs');
+
+    $user->fill([
+        'role' => Role::Candidate->value,
+        'company_name' => 'Other Co',
+        'name' => 'Changed Again',
+    ])->save();
+
+    $user->refresh();
+
+    expect($user->role)->toBe(Role::Employer)
+        ->and($user->company_name)->toBe('Horizon Labs')
+        ->and($user->name)->toBe('Changed Again');
 });
 
 test('email verification status is unchanged when email address is unchanged', function () {

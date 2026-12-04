@@ -22,6 +22,8 @@ test('users can authenticate using the login screen', function () {
         ->assertRedirect(route('dashboard', absolute: false));
 
     $this->assertAuthenticated();
+
+    $this->get(route('dashboard'))->assertRedirectToRoute('candidate.dashboard');
 });
 
 test('users can not authenticate with invalid password', function () {
