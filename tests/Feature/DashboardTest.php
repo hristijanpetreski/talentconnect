@@ -43,13 +43,16 @@ test('verified users skip the email verification screen', function () {
         ->assertSee('Jobs')
         ->assertSee('Settings')
         ->assertSee('Log out')
+        ->assertDontSee('Post a job')
         ->assertSee('/jobs', false);
 
     $this->actingAs($employer)
         ->get(route('employer.dashboard'))
         ->assertOk()
         ->assertSee('Employer dashboard')
-        ->assertSee('Coming soon.');
+        ->assertSee('Post a job')
+        ->assertSee('Open jobs')
+        ->assertDontSee('Coming soon.');
 });
 
 test('after email verification the user is sent to their role dashboard', function () {
