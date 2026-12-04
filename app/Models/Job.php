@@ -101,4 +101,64 @@ class Job extends Model
     {
         $query->whereNull('closed_at')->whereNull($this->getDeletedAtColumn());
     }
+
+    /**
+     * Narrow the public board by keyword, location, and category.
+     *
+     * Keyword matches the title or description. Location is a substring match.
+     * Both are case-insensitive. Category is an exact match. Empty values are ignored.
+     *
+     * @param  Builder<static>  $query
+     */
+    #[Scope]
+    protected function matching(Builder $query, string $keyword, string $location, string $category): void
+    {
+        $keyword = trim($keyword);
+        $location = trim($location);
+        $category = trim($category);
+
+        $query->when($keyword !== '', function (Builder $query) use ($keyword): void {
+            $pattern = '%'.$keyword.'%';
+
+            $query->where(function (Builder $query) use ($pattern): void {
+                $query->whereLike('title', $pattern)
+                    ->orWhereLike('description', $pattern);
+            });
+        })->when($location !== '', function (Builder $query) use ($location): void {
+            $query->whereLike('location', '%'.$location.'%');
+        })->when($category !== '', function (Builder $query) use ($category): void {
+            $query->where('category', $category);
+        });
+    }
+
+    /**
+     * The company shown on the board.
+     *
+     * Uses company_name, or the employer's name when that is empty.
+     */
+    public function companyName(): string
+    {
+        $company = $this->employer->company_name;
+
+        if (is_string($company) && trim($company) !== '') {
+            return $company;
+        }
+
+        return $this->employer->name;
+    }
+
+    /**
+     * Count one public detail-page view.
+     *
+     * Guests and candidates increment the counter on every load, including a
+     * refresh. An employer does not, including the owner and any other employer.
+     */
+    public function recordPublicView(?User $viewer): void
+    {
+        if ($viewer !== null && ! $viewer->isCandidate()) {
+            return;
+        }
+
+        $this->increment('views');
+    }
 }

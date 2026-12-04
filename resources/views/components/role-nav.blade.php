@@ -3,7 +3,7 @@
 ])
 
 @php
-    $jobsUrl = Route::has('jobs.index') ? route('jobs.index') : url('/jobs');
+    $jobsUrl = route('jobs.index');
     $onDashboard = request()->routeIs('dashboard', 'employer.dashboard', 'candidate.dashboard');
     $onJobs = request()->routeIs('jobs.*') || request()->is('jobs', 'jobs/*');
     $onSettings = request()->routeIs('profile.edit', 'security.edit', 'appearance.edit');
