@@ -58,6 +58,26 @@ test('withdrawn applications keep their status and set withdrawn_at', function (
         ->and($application->job->applications()->whereKey($application->id)->exists())->toBeTrue();
 });
 
+test('an application still belongs to an archived job', function () {
+    $application = Application::factory()->create();
+
+    $application->job->delete();
+
+    $fresh = $application->fresh();
+
+    expect($fresh?->job)->not->toBeNull()
+        ->and($fresh?->job?->trashed())->toBeTrue()
+        ->and($fresh?->job?->isOpen())->toBeFalse();
+});
+
+test('only a rejected application cannot be withdrawn', function () {
+    expect(Application::factory()->create()->canBeWithdrawn())->toBeTrue()
+        ->and(Application::factory()->reviewed()->create()->canBeWithdrawn())->toBeTrue()
+        ->and(Application::factory()->withdrawn()->create()->canBeWithdrawn())->toBeTrue()
+        ->and(Application::factory()->rejected()->create()->canBeWithdrawn())->toBeFalse()
+        ->and(Application::factory()->rejected()->withdrawn()->create()->canBeWithdrawn())->toBeFalse();
+});
+
 test('application columns are fillable except the primary key', function () {
     $application = new Application;
 

@@ -55,13 +55,19 @@ class Application extends Model
     }
 
     /**
-     * The job this application was submitted for.
+     * The job this application was submitted for, including an archived posting.
+     *
+     * Archiving a job hides it from the board. The application still belongs to it.
      *
      * @return BelongsTo<Job, $this>
      */
     public function job(): BelongsTo
     {
-        return $this->belongsTo(Job::class);
+        $relation = $this->belongsTo(Job::class);
+
+        $relation->withTrashed();
+
+        return $relation;
     }
 
     /**
@@ -72,5 +78,13 @@ class Application extends Model
     public function candidate(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    /**
+     * A rejected application cannot be withdrawn. Withdrawal itself does not block this.
+     */
+    public function canBeWithdrawn(): bool
+    {
+        return $this->status !== ApplicationStatus::Rejected;
     }
 }
