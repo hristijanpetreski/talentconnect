@@ -10,7 +10,7 @@ enum ApplicationStatus: string
     case Rejected = 'rejected';
 
     /**
-     * The label shown on the candidate's application list.
+     * The label shown for this status.
      */
     public function label(): string
     {
@@ -19,6 +19,19 @@ enum ApplicationStatus: string
             self::Reviewed => __('Reviewed'),
             self::Shortlisted => __('Shortlisted'),
             self::Rejected => __('Rejected'),
+        };
+    }
+
+    /**
+     * The Flux badge color for this status.
+     */
+    public function color(): string
+    {
+        return match ($this) {
+            self::New => 'sky',
+            self::Reviewed => 'amber',
+            self::Shortlisted => 'lime',
+            self::Rejected => 'red',
         };
     }
 }

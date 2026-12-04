@@ -140,6 +140,38 @@ class Job extends Model
     }
 
     /**
+     * Jobs this candidate has no application for.
+     *
+     * A withdrawn application still has a row, so that job stays excluded.
+     *
+     * @param  Builder<static>  $query
+     */
+    #[Scope]
+    protected function notAppliedBy(Builder $query, User $candidate): void
+    {
+        $query->whereDoesntHave('applications', function (Builder $applications) use ($candidate): void {
+            $applications->whereBelongsTo($candidate, 'candidate');
+        });
+    }
+
+    /**
+     * Open jobs this candidate has not applied to, newest first.
+     *
+     * Closed and archived jobs are excluded. Withdrawn applications still count
+     * as applied.
+     *
+     * @param  Builder<static>  $query
+     */
+    #[Scope]
+    protected function suggestableFor(Builder $query, User $candidate): void
+    {
+        $query->open()
+            ->notAppliedBy($candidate)
+            ->latest()
+            ->orderByDesc('id');
+    }
+
+    /**
      * The company shown on the board.
      *
      * Uses company_name, or the employer's name when that is empty.

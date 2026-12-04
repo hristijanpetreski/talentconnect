@@ -7,6 +7,7 @@ use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -116,5 +117,69 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function cv(): HasOne
     {
         return $this->hasOne(Cv::class);
+    }
+
+    /**
+     * The applications this candidate created most recently, including withdrawn ones.
+     *
+     * Job and employer are eager-loaded. An archived job is still included.
+     *
+     * @return Collection<int, Application>
+     */
+    public function recentApplications(int $limit = 3): Collection
+    {
+        return $this->applications()
+            ->with('job.employer')
+            ->latest()
+            ->orderByDesc('id')
+            ->limit($limit)
+            ->get();
+    }
+
+    /**
+     * Up to five open jobs to suggest to this candidate.
+     *
+     * When a preferred category is set, open jobs in that category come first,
+     * newest first. Remaining slots are the newest open jobs from other
+     * categories. Jobs they already applied to are skipped, including after a
+     * withdrawal. Closed and archived jobs are never included.
+     *
+     * @return Collection<int, Job>
+     */
+    public function suggestedJobs(int $limit = 5): Collection
+    {
+        $category = $this->preferred_category;
+
+        if (! filled($category)) {
+            return $this->suggestableJobs()->limit($limit)->get()->load('employer');
+        }
+
+        $preferred = $this->suggestableJobs()
+            ->where('category', $category)
+            ->limit($limit)
+            ->get();
+
+        $remaining = $limit - $preferred->count();
+
+        if ($remaining < 1) {
+            return $preferred->load('employer');
+        }
+
+        return $preferred->concat(
+            $this->suggestableJobs()
+                ->where('category', '!=', $category)
+                ->limit($remaining)
+                ->get(),
+        )->load('employer');
+    }
+
+    /**
+     * Open jobs this candidate has not applied to, newest first.
+     *
+     * @return Builder<Job>
+     */
+    private function suggestableJobs(): Builder
+    {
+        return Job::query()->suggestableFor($this);
     }
 }
