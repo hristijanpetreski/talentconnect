@@ -2,6 +2,7 @@
 
 use App\Enums\ApplicationStatus;
 use App\Enums\EmploymentType;
+use App\Enums\Role;
 use App\Models\Application;
 use App\Models\Cv;
 use App\Models\Job;
@@ -19,8 +20,8 @@ test('the demo seeds two employers and three verified candidates', function () {
     expect(User::query()->count())->toBe(5)
         ->and(User::query()->where('email', 'test@example.com')->exists())->toBeFalse();
 
-    $employer1 = User::query()->where('email', 'employer1@talentconnect.test')->firstOrFail();
-    $employer2 = User::query()->where('email', 'employer2@talentconnect.test')->firstOrFail();
+    $employer1 = User::query()->where('email', 'elena@talentconnect.test')->firstOrFail();
+    $employer2 = User::query()->where('email', 'marko@talentconnect.test')->firstOrFail();
 
     expect($employer1->name)->toBe('Elena Kostova')
         ->and($employer1->isEmployer())->toBeTrue()
@@ -36,9 +37,9 @@ test('the demo seeds two employers and three verified candidates', function () {
         ->and($employer2->email_verified_at)->not->toBeNull()
         ->and(Hash::check('password', $employer2->password))->toBeTrue();
 
-    $candidate1 = User::query()->where('email', 'candidate1@talentconnect.test')->firstOrFail();
-    $candidate2 = User::query()->where('email', 'candidate2@talentconnect.test')->firstOrFail();
-    $candidate3 = User::query()->where('email', 'candidate3@talentconnect.test')->firstOrFail();
+    $candidate1 = User::query()->where('email', 'ivana@talentconnect.test')->firstOrFail();
+    $candidate2 = User::query()->where('email', 'petar@talentconnect.test')->firstOrFail();
+    $candidate3 = User::query()->where('email', 'sara@talentconnect.test')->firstOrFail();
 
     expect($candidate1->name)->toBe('Ivana Trajkovska')
         ->and($candidate1->isCandidate())->toBeTrue()
@@ -60,8 +61,8 @@ test('the demo seeds two employers and three verified candidates', function () {
 });
 
 test('the demo seeds fifteen jobs with two closed and one archived', function () {
-    $employer1 = User::query()->where('email', 'employer1@talentconnect.test')->firstOrFail();
-    $employer2 = User::query()->where('email', 'employer2@talentconnect.test')->firstOrFail();
+    $employer1 = User::query()->where('email', 'elena@talentconnect.test')->firstOrFail();
+    $employer2 = User::query()->where('email', 'marko@talentconnect.test')->firstOrFail();
 
     expect(Job::withTrashed()->count())->toBe(15)
         ->and(Job::open()->count())->toBe(12)
@@ -100,7 +101,7 @@ test('applications include every status with one rejected and one withdrawn', fu
         ->and($withdrawn->status)->toBe(ApplicationStatus::New)
         ->and($withdrawn->job->trashed())->toBeFalse();
 
-    $candidates = User::query()->where('email', 'like', 'candidate%@talentconnect.test')->get();
+    $candidates = User::query()->where('role', Role::Candidate)->get();
 
     expect($candidates)->toHaveCount(3);
 
@@ -119,7 +120,7 @@ test('each candidate and application stores its own copy of the sample cv', func
 
     $paths = [];
 
-    User::query()->where('email', 'like', 'candidate%@talentconnect.test')->get()->each(function (User $candidate) use ($sample, &$paths): void {
+    User::query()->where('role', Role::Candidate)->get()->each(function (User $candidate) use ($sample, &$paths): void {
         $cv = $candidate->cv;
 
         expect($cv)->not->toBeNull();

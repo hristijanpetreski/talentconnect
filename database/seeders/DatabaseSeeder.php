@@ -33,12 +33,12 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $employer1 = $this->employer('Elena Kostova', 'employer1@talentconnect.test', 'Horizon Labs');
-        $employer2 = $this->employer('Marko Nikolov', 'employer2@talentconnect.test', 'Vardar Studio');
+        $employer1 = $this->employer('Elena Kostova', 'elena@talentconnect.test', 'Horizon Labs');
+        $employer2 = $this->employer('Marko Nikolov', 'marko@talentconnect.test', 'Vardar Studio');
 
-        $candidate1 = $this->candidate('Ivana Trajkovska', 'candidate1@talentconnect.test', '+389 70 100 001', 'IT');
-        $candidate2 = $this->candidate('Petar Dimitrov', 'candidate2@talentconnect.test', '+389 70 100 002', 'Marketing');
-        $candidate3 = $this->candidate('Sara Ilieska', 'candidate3@talentconnect.test', '+389 70 100 003', 'Design');
+        $candidate1 = $this->candidate('Ivana Trajkovska', 'ivana@talentconnect.test', '+389 70 100 001', 'IT');
+        $candidate2 = $this->candidate('Petar Dimitrov', 'petar@talentconnect.test', '+389 70 100 002', 'Marketing');
+        $candidate3 = $this->candidate('Sara Ilieska', 'sara@talentconnect.test', '+389 70 100 003', 'Design');
 
         $jobs = $this->jobs($employer1, $employer2);
 
