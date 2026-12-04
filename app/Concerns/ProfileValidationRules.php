@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
+use Stringable;
 
 trait ProfileValidationRules
 {
@@ -20,6 +21,48 @@ trait ProfileValidationRules
             'name' => $this->nameRules(),
             'email' => $this->emailRules($userId),
         ];
+    }
+
+    /**
+     * Rules for the candidate settings profile.
+     *
+     * Phone and preferred category are optional and are saved only by that
+     * profile action. Registration keeps using profileRules() and cannot
+     * write them. An empty preferred category means no preference.
+     *
+     * @return array<string, array<int, Stringable|Unique|ValidationRule|array<mixed>|string>>
+     */
+    protected function candidateProfileRules(?int $userId = null): array
+    {
+        return [
+            ...$this->profileRules($userId),
+            'phone' => ['nullable', 'string', 'max:255'],
+            'preferred_category' => ['nullable', 'string', Rule::in(['', ...$this->preferredCategories()])],
+        ];
+    }
+
+    /**
+     * Categories a candidate may choose, from config/talentconnect.php.
+     *
+     * @return list<string>
+     */
+    protected function preferredCategories(): array
+    {
+        $categories = config('talentconnect.categories');
+
+        if (! is_array($categories)) {
+            return [];
+        }
+
+        $names = [];
+
+        foreach ($categories as $category) {
+            if (is_string($category) && $category !== '') {
+                $names[] = $category;
+            }
+        }
+
+        return $names;
     }
 
     /**
