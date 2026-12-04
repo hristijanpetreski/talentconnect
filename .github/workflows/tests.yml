@@ -32,6 +32,14 @@ jobs:
           node-version: '22'
 
       - name: Setup Application
+        # .env.example stays on Postgres for local Herd, and this runner has no
+        # Postgres service. Laravel does not let .env overwrite variables that
+        # are already set, so migrate inside `composer setup` uses SQLite.
+        # These variables apply only to this step. Pest still uses the
+        # in-memory SQLite database from phpunit.xml.
+        env:
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ':memory:'
         run: composer setup
 
       - name: Run CI Checks
