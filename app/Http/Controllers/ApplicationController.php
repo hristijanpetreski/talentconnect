@@ -14,6 +14,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
 use Throwable;
 
 class ApplicationController extends Controller
@@ -35,13 +36,7 @@ class ApplicationController extends Controller
             abort(403);
         }
 
-        $cv = $candidate->cv;
-
-        if (! $cv instanceof Cv) {
-            throw ValidationException::withMessages([
-                'cv' => __('Upload a CV on your profile before you apply.'),
-            ]);
-        }
+        $cv = $candidate->cv()->firstOrFail();
 
         $path = $this->copyCv($cv);
 
@@ -78,7 +73,7 @@ class ApplicationController extends Controller
     {
         $this->authorize('withdraw', $application);
 
-        if ($application->withdrawn_at !== null) {
+        if ($application->isWithdrawn()) {
             return redirect()
                 ->route('applications.mine')
                 ->with('status', __('This application is already withdrawn.'));
@@ -101,7 +96,7 @@ class ApplicationController extends Controller
         $path = 'applications/'.((string) Str::uuid()).'.pdf';
 
         if (Storage::disk('local')->copy($cv->path, $path) !== true) {
-            abort(500);
+            throw new RuntimeException('Could not store a copy of the CV.');
         }
 
         return $path;

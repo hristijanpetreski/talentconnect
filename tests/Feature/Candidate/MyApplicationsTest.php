@@ -47,7 +47,7 @@ test('my applications lists the candidate applications newest first', function (
     Application::factory()->for($closed)->for($candidate, 'candidate')->rejected()->create([
         'created_at' => '2026-04-01 10:00:00',
     ]);
-    Application::factory()->for($archived)->for($candidate, 'candidate')->withdrawn()->create([
+    $withdrawn = Application::factory()->for($archived)->for($candidate, 'candidate')->withdrawn()->create([
         'created_at' => '2026-02-01 10:00:00',
     ]);
     Application::factory()->for($someoneElses)->for($other, 'candidate')->create([
@@ -74,6 +74,8 @@ test('my applications lists the candidate applications newest first', function (
             ->assertSee('Reviewed')
             ->assertSee('Rejected')
             ->assertSee('Withdrawn')
+            ->assertSee('data-test="withdrawn-'.$withdrawn->id.'"', false)
+            ->assertDontSee('data-test="withdraw-'.$withdrawn->id.'"', false)
             ->assertSee('href="'.route('jobs.show', $newer).'"', false)
             ->assertDontSee('Secret role')
             ->assertDontSee('Shortlisted')
@@ -120,7 +122,8 @@ test('a candidate can withdraw until the application is rejected', function () {
         ->assertOk()
         ->assertSee('Application withdrawn.')
         ->assertSee('data-test="status-message"', false)
-        ->assertSee('data-test="withdrawn-'.$open->id.'"', false);
+        ->assertSee('data-test="withdrawn-'.$open->id.'"', false)
+        ->assertDontSee('data-test="withdraw-'.$open->id.'"', false);
 
     $open->refresh();
 

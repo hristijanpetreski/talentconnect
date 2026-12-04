@@ -84,13 +84,15 @@ new #[Title('My applications')] class extends Component {
                             <td class="px-4 py-3">{{ $application->job?->companyName() }}</td>
                             <td class="px-4 py-3">{{ $application->created_at?->toFormattedDateString() }}</td>
                             <td class="px-4 py-3" data-test="application-{{ $application->id }}-status">
-                                <span>{{ $application->status->label() }}</span>
-                                @if ($application->withdrawn_at !== null)
-                                    <span class="ms-2 text-zinc-500 dark:text-zinc-400" data-test="withdrawn-{{ $application->id }}">{{ __('Withdrawn') }}</span>
-                                @endif
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <flux:badge size="sm" :color="$application->status->color()">{{ $application->status->label() }}</flux:badge>
+                                    @if ($application->isWithdrawn())
+                                        <flux:badge size="sm" data-test="withdrawn-{{ $application->id }}">{{ __('Withdrawn') }}</flux:badge>
+                                    @endif
+                                </div>
                             </td>
                             <td class="px-4 py-3">
-                                @if ($application->canBeWithdrawn())
+                                @if ($application->canBeWithdrawn() && ! $application->isWithdrawn())
                                     <form
                                         method="POST"
                                         action="{{ route('applications.withdraw', $application) }}"
