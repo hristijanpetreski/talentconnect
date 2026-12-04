@@ -57,11 +57,24 @@ class Application extends Model
     /**
      * The job this application was submitted for.
      *
+     * Archived jobs stay attached. Closing or archiving a posting does not
+     * remove the application from the candidate's history.
+     *
      * @return BelongsTo<Job, $this>
      */
     public function job(): BelongsTo
     {
-        return $this->belongsTo(Job::class);
+        return $this->belongsTo(Job::class)->withTrashed();
+    }
+
+    /**
+     * Whether the candidate has withdrawn this application.
+     *
+     * Withdrawal keeps the stored status and sets `withdrawn_at`.
+     */
+    public function isWithdrawn(): bool
+    {
+        return $this->withdrawn_at !== null;
     }
 
     /**

@@ -46,16 +46,26 @@ test('new applications are not withdrawn', function () {
 
     expect($application->status)->toBe(ApplicationStatus::New)
         ->and($application->getRawOriginal('status'))->toBe('new')
-        ->and($application->withdrawn_at)->toBeNull();
+        ->and($application->withdrawn_at)->toBeNull()
+        ->and($application->isWithdrawn())->toBeFalse();
 });
 
 test('withdrawn applications keep their status and set withdrawn_at', function () {
     $application = Application::factory()->rejected()->withdrawn()->create();
 
     expect($application->status)->toBe(ApplicationStatus::Rejected)
+        ->and($application->isWithdrawn())->toBeTrue()
         ->and($application->withdrawn_at)->toBeInstanceOf(CarbonImmutable::class)
         ->and($application->fresh()?->withdrawn_at)->not->toBeNull()
         ->and($application->job->applications()->whereKey($application->id)->exists())->toBeTrue();
+});
+
+test('an application still belongs to an archived job', function () {
+    $job = Job::factory()->archived()->create(['title' => 'Archived role']);
+    $application = Application::factory()->for($job)->create();
+
+    expect($application->fresh()?->job?->title)->toBe('Archived role')
+        ->and($application->job?->trashed())->toBeTrue();
 });
 
 test('application columns are fillable except the primary key', function () {

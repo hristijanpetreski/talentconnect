@@ -8,4 +8,30 @@ enum ApplicationStatus: string
     case Reviewed = 'reviewed';
     case Shortlisted = 'shortlisted';
     case Rejected = 'rejected';
+
+    /**
+     * The label shown for this status.
+     */
+    public function label(): string
+    {
+        return match ($this) {
+            self::New => __('New'),
+            self::Reviewed => __('Reviewed'),
+            self::Shortlisted => __('Shortlisted'),
+            self::Rejected => __('Rejected'),
+        };
+    }
+
+    /**
+     * The Flux badge color for this status.
+     */
+    public function color(): string
+    {
+        return match ($this) {
+            self::New => 'sky',
+            self::Reviewed => 'amber',
+            self::Shortlisted => 'lime',
+            self::Rejected => 'red',
+        };
+    }
 }
