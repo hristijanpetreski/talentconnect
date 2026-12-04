@@ -7,7 +7,10 @@ use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
@@ -32,6 +35,9 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string|null $remember_token
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
+ * @property-read Collection<int, Job> $jobs
+ * @property-read Collection<int, Application> $applications
+ * @property-read Cv|null $cv
  */
 #[Fillable(['name', 'email', 'password', 'phone', 'preferred_category'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
@@ -64,5 +70,51 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return Str::length($initials) > 1
             ? Str::substr($initials, 0, 1).Str::substr($initials, -1)
             : $initials;
+    }
+
+    /**
+     * Determine whether the user is an employer.
+     */
+    public function isEmployer(): bool
+    {
+        return $this->role === Role::Employer;
+    }
+
+    /**
+     * Determine whether the user is a candidate.
+     */
+    public function isCandidate(): bool
+    {
+        return $this->role === Role::Candidate;
+    }
+
+    /**
+     * Jobs this employer has posted. Archived jobs are excluded.
+     *
+     * @return HasMany<Job, $this>
+     */
+    public function jobs(): HasMany
+    {
+        return $this->hasMany(Job::class);
+    }
+
+    /**
+     * Applications this candidate has submitted.
+     *
+     * @return HasMany<Application, $this>
+     */
+    public function applications(): HasMany
+    {
+        return $this->hasMany(Application::class);
+    }
+
+    /**
+     * The candidate's current CV.
+     *
+     * @return HasOne<Cv, $this>
+     */
+    public function cv(): HasOne
+    {
+        return $this->hasOne(Cv::class);
     }
 }
