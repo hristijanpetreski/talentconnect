@@ -4,6 +4,9 @@ use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('home');
 
+Route::livewire('/jobs', 'pages::jobs.index')->name('jobs.index');
+Route::livewire('/jobs/{job}', 'pages::jobs.show')->name('jobs.show');
+
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::view('dashboard', 'dashboard')->name('dashboard');
 });
