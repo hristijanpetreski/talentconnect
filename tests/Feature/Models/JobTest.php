@@ -38,6 +38,7 @@ test('factory jobs are open unless a state says otherwise', function () {
 
     expect($job->closed_at)->toBeNull()
         ->and($job->trashed())->toBeFalse()
+        ->and($job->isOpen())->toBeTrue()
         ->and(Job::open()->whereKey($job->id)->exists())->toBeTrue();
 });
 
@@ -55,6 +56,7 @@ test('closed jobs stay queryable and leave the open scope', function () {
 
     expect($job->closed_at)->toBeInstanceOf(CarbonImmutable::class)
         ->and($job->trashed())->toBeFalse()
+        ->and($job->isOpen())->toBeFalse()
         ->and(Job::query()->whereKey($job->id)->exists())->toBeTrue()
         ->and(Job::open()->whereKey($job->id)->exists())->toBeFalse();
 });
@@ -71,6 +73,7 @@ test('archived jobs are soft deleted', function () {
     $job = Job::factory()->archived()->create();
 
     expect($job->trashed())->toBeTrue()
+        ->and($job->isOpen())->toBeFalse()
         ->and(Job::query()->whereKey($job->id)->exists())->toBeFalse()
         ->and(Job::withTrashed()->whereKey($job->id)->exists())->toBeTrue()
         ->and(Job::open()->whereKey($job->id)->exists())->toBeFalse();

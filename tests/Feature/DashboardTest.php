@@ -47,6 +47,8 @@ test('verified users skip the email verification screen', function () {
         ->assertDontSee('Coming soon.')
         ->assertSee('Dashboard')
         ->assertSee('Jobs')
+        ->assertSee('My applications')
+        ->assertSee(route('applications.mine'), false)
         ->assertSee('Settings')
         ->assertSee('Log out')
         ->assertDontSee('Post a job')
@@ -58,6 +60,7 @@ test('verified users skip the email verification screen', function () {
         ->assertSee('Employer dashboard')
         ->assertSee('Post a job')
         ->assertSee('Open jobs')
+        ->assertDontSee('My applications')
         ->assertDontSee('Coming soon.');
 });
 
