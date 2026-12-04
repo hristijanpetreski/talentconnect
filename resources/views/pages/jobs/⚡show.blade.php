@@ -3,6 +3,7 @@
 use App\Models\Job;
 use App\Models\User;
 use Illuminate\View\View;
+use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
@@ -20,6 +21,17 @@ new #[Layout('layouts::public')] class extends Component {
         $this->job->recordPublicView($viewer instanceof User ? $viewer : null);
     }
 
+    /**
+     * The owner may edit this posting. Guests, candidates, and other employers may not.
+     */
+    #[Computed]
+    public function canEdit(): bool
+    {
+        $viewer = auth()->user();
+
+        return $viewer instanceof User && $viewer->can('edit', $this->job);
+    }
+
     public function rendering(View $view): void
     {
         $view->title($this->job->title);
@@ -31,9 +43,17 @@ new #[Layout('layouts::public')] class extends Component {
         {{ __('Back to jobs') }}
     </flux:link>
 
-    <header class="space-y-2">
-        <flux:heading level="1" size="xl">{{ $job->title }}</flux:heading>
-        <flux:text size="lg">{{ $job->companyName() }}</flux:text>
+    <header class="flex flex-wrap items-start justify-between gap-4">
+        <div class="space-y-2">
+            <flux:heading level="1" size="xl">{{ $job->title }}</flux:heading>
+            <flux:text size="lg">{{ $job->companyName() }}</flux:text>
+        </div>
+
+        @if ($this->canEdit)
+            <flux:button :href="route('employer.jobs.edit', $job)" data-test="edit-job" size="sm">
+                {{ __('Edit') }}
+            </flux:button>
+        @endif
     </header>
 
     <dl class="grid gap-4 sm:grid-cols-2">

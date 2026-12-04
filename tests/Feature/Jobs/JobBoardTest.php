@@ -216,6 +216,7 @@ test('the detail page shows the posting and falls back to the employer name', fu
         ->assertSee($job->created_at->toFormattedDateString())
         ->assertSee('Log in to apply')
         ->assertSee(route('login'), false)
+        ->assertDontSee('data-test="edit-job"', false)
         ->assertSee($job->title.' - '.config('app.name'), false);
 });
 
@@ -269,7 +270,8 @@ test('a candidate increments the view count and does not see the guest apply lin
     $this->actingAs(User::factory()->candidate()->create())
         ->get(route('jobs.show', $job))
         ->assertOk()
-        ->assertDontSee('Log in to apply');
+        ->assertDontSee('Log in to apply')
+        ->assertDontSee('data-test="edit-job"', false);
 
     expect($job->refresh()->views)->toBe(1);
 });
@@ -286,18 +288,24 @@ test('the owning employer does not increment the view count', function () {
         ->get(route('jobs.show', $job))
         ->assertOk()
         ->assertDontSee('Log in to apply')
-        ->assertDontSee('Edit');
+        ->assertSee('data-test="edit-job"', false)
+        ->assertSee(route('employer.jobs.edit', $job), false);
 
     expect($job->refresh()->views)->toBe(4);
 });
 
 test('another employer does not increment the view count', function () {
-    $job = Job::factory()->create(['views' => 2]);
+    $job = Job::factory()->create([
+        'views' => 2,
+        'title' => 'Someone else role',
+        'description' => 'Not yours.',
+    ]);
 
     $this->actingAs(User::factory()->employer()->create())
         ->get(route('jobs.show', $job))
         ->assertOk()
-        ->assertDontSee('Log in to apply');
+        ->assertDontSee('Log in to apply')
+        ->assertDontSee('data-test="edit-job"', false);
 
     expect($job->refresh()->views)->toBe(2);
 });
