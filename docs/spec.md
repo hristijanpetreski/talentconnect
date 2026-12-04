@@ -395,7 +395,7 @@ User-facing success messages on new controller redirects use a session flash. Th
 
 `php artisan migrate:fresh --seed` must build a working demo.
 
-- 2 employers (`employer1@talentconnect.test`, `employer2@talentconnect.test`) and 3 candidates (`candidate1@talentconnect.test` through `candidate3@talentconnect.test`). Password for every demo account: `password`. All five have `email_verified_at` set.
+- 2 employers and 3 candidates. Password for every demo account: `password`. All five have `email_verified_at` set. The logins are `elena@talentconnect.test` (Elena Kostova, Horizon Labs), `marko@talentconnect.test` (Marko Nikolov, Vardar Studio), `ivana@talentconnect.test` (Ivana Trajkovska), `petar@talentconnect.test` (Petar Dimitrov), and `sara@talentconnect.test` (Sara Ilieska). `docs/demo-accounts.md` is the full login reference.
 - Employers have a company name. Candidates have a phone, a preferred category, and a CV copied from `database/seeders/files/sample-cv.pdf` onto the private disk.
 - About 15 jobs across categories and locations, with a mix of view counts, 2 closed, and 1 archived.
 - A few applications with mixed statuses, including one rejected and one withdrawn. Each application stores its own copy of the sample CV.
@@ -420,8 +420,8 @@ User-facing success messages on new controller redirects use a session flash. Th
 ## 10a. Demo script
 
 1. Show the home page and the two roles.
-2. Log in as `employer1`. Show the employer dashboard, create a job, then open it on the job board as a guest so its view count goes up.
-3. Log in as `candidate1` in another browser. Show the candidate dashboard, the five suggestions, search and filter, open the new job, and apply with the CV.
+2. Log in as `elena@talentconnect.test`. Show the employer dashboard, create a job, then open it on the job board as a guest so its view count goes up.
+3. Log in as `ivana@talentconnect.test` in another browser. Show the candidate dashboard, the five suggestions, search and filter, open the new job, and apply with the CV.
 4. Open Mailpit (`http://localhost:8025`) and show the two application emails. Ignore any older verification email.
 5. Back as the employer: show views and the applicant count, open the application, download the CV, set status to Shortlisted, and show the shortlist email.
 6. Close the job and show it disappear from the board. Archive it and restore it.

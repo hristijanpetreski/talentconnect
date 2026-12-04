@@ -1,10 +1,14 @@
 <?php
 
 use App\Models\User;
+use Illuminate\Auth\Events\Verified;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\URL;
 
 test('guests are redirected to the login page', function () {
-    $response = $this->get(route('dashboard'));
-    $response->assertRedirect(route('login'));
+    $this->get(route('dashboard'))->assertRedirect(route('login'));
+    $this->get(route('candidate.dashboard'))->assertRedirect(route('login'));
+    $this->get(route('employer.dashboard'))->assertRedirect(route('login'));
 });
 
 test('authenticated users can visit the dashboard', function () {
@@ -12,5 +16,94 @@ test('authenticated users can visit the dashboard', function () {
     $this->actingAs($user);
 
     $response = $this->get(route('dashboard'));
-    $response->assertOk();
+    $response->assertRedirectToRoute('candidate.dashboard');
+});
+
+test('a verified employer login is redirected to the employer dashboard', function () {
+    $employer = User::factory()->employer()->create();
+
+    $this->post(route('login.store'), [
+        'email' => $employer->email,
+        'password' => 'password',
+    ])->assertRedirect(route('dashboard', absolute: false));
+
+    $this->get(route('dashboard'))->assertRedirectToRoute('employer.dashboard');
+});
+
+test('verified users skip the email verification screen', function () {
+    $candidate = User::factory()->create();
+    $employer = User::factory()->employer()->create();
+
+    $this->actingAs($candidate)
+        ->get(route('candidate.dashboard'))
+        ->assertOk()
+        ->assertSee('Candidate dashboard')
+        ->assertSee('Coming soon.')
+        ->assertSee('Dashboard')
+        ->assertSee('Jobs')
+        ->assertSee('Settings')
+        ->assertSee('Log out')
+        ->assertSee('/jobs', false);
+
+    $this->actingAs($employer)
+        ->get(route('employer.dashboard'))
+        ->assertOk()
+        ->assertSee('Employer dashboard')
+        ->assertSee('Coming soon.');
+});
+
+test('after email verification the user is sent to their role dashboard', function () {
+    $user = User::factory()->unverified()->employer()->create();
+
+    Event::fake();
+
+    $verificationUrl = URL::temporarySignedRoute(
+        'verification.verify',
+        now()->addMinutes(60),
+        ['id' => $user->id, 'hash' => sha1($user->email)],
+    );
+
+    $this->actingAs($user)
+        ->get($verificationUrl)
+        ->assertRedirect(route('dashboard', absolute: false).'?verified=1');
+
+    Event::assertDispatched(Verified::class);
+
+    $this->actingAs($user->fresh())
+        ->get(route('dashboard'))
+        ->assertRedirectToRoute('employer.dashboard');
+});
+
+test('an unverified user cannot reach product pages', function () {
+    $candidate = User::factory()->unverified()->create();
+    $employer = User::factory()->unverified()->employer()->create();
+
+    $this->actingAs($candidate)
+        ->get(route('dashboard'))
+        ->assertRedirect(route('verification.notice'));
+
+    $this->actingAs($candidate)
+        ->get(route('candidate.dashboard'))
+        ->assertRedirect(route('verification.notice'));
+
+    $this->actingAs($candidate)
+        ->get(route('employer.dashboard'))
+        ->assertRedirect(route('verification.notice'));
+
+    $this->actingAs($employer)
+        ->get(route('employer.dashboard'))
+        ->assertRedirect(route('verification.notice'));
+});
+
+test('hitting the other role dashboard returns forbidden', function () {
+    $candidate = User::factory()->create();
+    $employer = User::factory()->employer()->create();
+
+    $this->actingAs($candidate)
+        ->get(route('employer.dashboard'))
+        ->assertForbidden();
+
+    $this->actingAs($employer)
+        ->get(route('candidate.dashboard'))
+        ->assertForbidden();
 });
