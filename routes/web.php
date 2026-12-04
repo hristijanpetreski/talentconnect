@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\CvController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Employer\JobController;
 use Illuminate\Support\Facades\Route;
@@ -15,6 +16,10 @@ Route::get('dashboard', DashboardController::class)
 
 Route::middleware(['auth', 'verified', 'role:candidate'])->group(function () {
     Route::livewire('candidate/dashboard', 'pages::candidate.dashboard')->name('candidate.dashboard');
+
+    Route::post('profile/cv', [CvController::class, 'store'])
+        ->middleware('throttle:10,1')
+        ->name('cv.store');
 });
 
 Route::middleware(['auth', 'verified', 'role:employer'])->prefix('employer')->name('employer.')->group(function () {
