@@ -193,6 +193,9 @@ new #[Title('Employer dashboard')] class extends Component {
                                             <flux:button type="submit" size="sm">{{ __('Restore') }}</flux:button>
                                         </form>
                                     @else
+                                        <flux:button :href="route('employer.applications.index', $job)" size="sm" wire:navigate>
+                                            {{ __('Applicants') }}
+                                        </flux:button>
                                         <flux:button :href="route('employer.jobs.edit', $job)" size="sm" wire:navigate>
                                             {{ __('Edit') }}
                                         </flux:button>

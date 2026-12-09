@@ -6,6 +6,8 @@ use App\Enums\ApplicationStatus;
 use Carbon\CarbonImmutable;
 use Database\Factories\ApplicationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -93,5 +95,18 @@ class Application extends Model
     public function canBeWithdrawn(): bool
     {
         return $this->status !== ApplicationStatus::Rejected;
+    }
+
+    /**
+     * Limit the query to one stored status.
+     *
+     * Withdrawn applications keep their status, so they still match.
+     *
+     * @param  Builder<static>  $query
+     */
+    #[Scope]
+    protected function ofStatus(Builder $query, ApplicationStatus $status): void
+    {
+        $query->where('status', $status);
     }
 }

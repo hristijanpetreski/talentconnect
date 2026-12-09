@@ -40,6 +40,8 @@ Route::middleware(['auth', 'verified', 'role:employer'])->prefix('employer')->na
     Route::patch('jobs/{job}/reopen', [JobController::class, 'reopen'])->name('jobs.reopen');
     Route::delete('jobs/{job}', [JobController::class, 'archive'])->name('jobs.archive');
     Route::patch('jobs/{job}/restore', [JobController::class, 'restore'])->withTrashed()->name('jobs.restore');
+    Route::livewire('jobs/{job}/applications', 'pages::employer.applications')->name('applications.index');
+    Route::livewire('applications/{application}', 'pages::employer.application')->name('applications.show');
 });
 
 require __DIR__.'/settings.php';

@@ -8,6 +8,20 @@ use App\Models\User;
 class ApplicationPolicy
 {
     /**
+     * The employer who owns the job, or the candidate who applied, may see it.
+     */
+    public function view(User $user, Application $application): bool
+    {
+        if ($user->id === $application->user_id) {
+            return true;
+        }
+
+        $application->loadMissing('job');
+
+        return $user->isEmployer() && $user->id === $application->job->user_id;
+    }
+
+    /**
      * The candidate who applied may withdraw, unless the employer has rejected it.
      *
      * An application that is already withdrawn still passes. The action then
