@@ -68,6 +68,17 @@ test('an application still belongs to an archived job', function () {
         ->and($application->job?->trashed())->toBeTrue();
 });
 
+test('ofStatus matches the stored status and still includes withdrawn rows', function () {
+    $new = Application::factory()->create();
+    $withdrawnNew = Application::factory()->withdrawn()->create();
+    $reviewed = Application::factory()->reviewed()->create();
+
+    expect(Application::query()->ofStatus(ApplicationStatus::New)->pluck('id')->all())
+        ->toEqualCanonicalizing([$new->id, $withdrawnNew->id])
+        ->and(Application::query()->ofStatus(ApplicationStatus::Reviewed)->pluck('id')->all())
+        ->toEqualCanonicalizing([$reviewed->id]);
+});
+
 test('only a rejected application cannot be withdrawn', function () {
     expect(Application::factory()->create()->canBeWithdrawn())->toBeTrue()
         ->and(Application::factory()->reviewed()->create()->canBeWithdrawn())->toBeTrue()
