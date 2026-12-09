@@ -85,7 +85,7 @@ test('the dashboard lists the three newest applications with company and date', 
     $second = Job::factory()->for($solo, 'employer')->create(['title' => 'Second role']);
     $newest = Job::factory()->for($named, 'employer')->create(['title' => 'Newest role']);
 
-    Application::factory()->for($oldest)->for($candidate, 'candidate')->create([
+    $oldestApplication = Application::factory()->for($oldest)->for($candidate, 'candidate')->create([
         'created_at' => now()->subDays(4),
         'status' => ApplicationStatus::New,
     ]);
@@ -120,6 +120,19 @@ test('the dashboard lists the three newest applications with company and date', 
             'Reviewed',
         ])
         ->assertDontSee('Oldest role');
+
+    $this->get(route('applications.mine'))
+        ->assertOk()
+        ->assertSee('data-test="application-row-'.$newestApplication->id.'"', false)
+        ->assertSee('data-test="application-row-'.$secondApplication->id.'"', false)
+        ->assertSee('data-test="application-row-'.$thirdApplication->id.'"', false)
+        ->assertSee('data-test="application-row-'.$oldestApplication->id.'"', false)
+        ->assertSeeInOrder([
+            'Newest role',
+            'Second role',
+            'Third role',
+            'Oldest role',
+        ]);
 });
 
 test('a withdrawn application shows a withdrawn badge instead of its stored status', function () {

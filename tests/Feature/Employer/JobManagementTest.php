@@ -57,7 +57,7 @@ test('candidates and unverified employers cannot manage jobs', function () {
         ->and(Job::query()->where('title', 'Support engineer')->exists())->toBeFalse();
 });
 
-test('an employer cannot view or change another employers job', function () {
+test('an ownership check returns 403 when another employer manages the job', function () {
     $owner = User::factory()->employer()->create();
     $other = User::factory()->employer()->create();
     $candidate = User::factory()->candidate()->create();

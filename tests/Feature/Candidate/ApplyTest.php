@@ -341,7 +341,7 @@ test('the apply route is throttled', function () {
     expect(Application::query()->count())->toBe(0);
 });
 
-test('applying sends the received and new application emails to the right people', function (array $employer, string $company) {
+test('applying sends two mailables with mail fake', function (array $employer, string $company) {
     $owner = User::factory()->employer()->create($employer);
     $job = Job::factory()->for($owner, 'employer')->create(['title' => 'Backend Developer']);
     $candidate = User::factory()->candidate()->create(['name' => 'Ivana Trajkovska']);

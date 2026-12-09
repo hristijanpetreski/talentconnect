@@ -11,6 +11,19 @@ test('guests are redirected to the login page', function () {
     $this->get(route('employer.dashboard'))->assertRedirect(route('login'));
 });
 
+test('the role dispatcher sends each verified user to their own dashboard', function () {
+    $candidate = User::factory()->candidate()->create();
+    $employer = User::factory()->employer()->create();
+
+    $this->actingAs($candidate)
+        ->get(route('dashboard'))
+        ->assertRedirectToRoute('candidate.dashboard');
+
+    $this->actingAs($employer)
+        ->get(route('dashboard'))
+        ->assertRedirectToRoute('employer.dashboard');
+});
+
 test('authenticated users can visit the dashboard', function () {
     $user = User::factory()->create();
     $this->actingAs($user);
@@ -84,6 +97,22 @@ test('after email verification the user is sent to their role dashboard', functi
     $this->actingAs($user->fresh())
         ->get(route('dashboard'))
         ->assertRedirectToRoute('employer.dashboard');
+
+    $candidate = User::factory()->unverified()->candidate()->create();
+
+    $candidateUrl = URL::temporarySignedRoute(
+        'verification.verify',
+        now()->addMinutes(60),
+        ['id' => $candidate->id, 'hash' => sha1($candidate->email)],
+    );
+
+    $this->actingAs($candidate)
+        ->get($candidateUrl)
+        ->assertRedirect(route('dashboard', absolute: false).'?verified=1');
+
+    $this->actingAs($candidate->fresh())
+        ->get(route('dashboard'))
+        ->assertRedirectToRoute('candidate.dashboard');
 });
 
 test('an unverified user cannot reach product pages', function () {
