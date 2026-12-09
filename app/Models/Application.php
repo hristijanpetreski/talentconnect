@@ -86,4 +86,12 @@ class Application extends Model
     {
         return $this->belongsTo(User::class, 'user_id');
     }
+
+    /**
+     * A rejected application cannot be withdrawn. Withdrawal itself does not block this.
+     */
+    public function canBeWithdrawn(): bool
+    {
+        return $this->status !== ApplicationStatus::Rejected;
+    }
 }

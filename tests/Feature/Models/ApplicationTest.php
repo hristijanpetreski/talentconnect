@@ -68,6 +68,14 @@ test('an application still belongs to an archived job', function () {
         ->and($application->job?->trashed())->toBeTrue();
 });
 
+test('only a rejected application cannot be withdrawn', function () {
+    expect(Application::factory()->create()->canBeWithdrawn())->toBeTrue()
+        ->and(Application::factory()->reviewed()->create()->canBeWithdrawn())->toBeTrue()
+        ->and(Application::factory()->withdrawn()->create()->canBeWithdrawn())->toBeTrue()
+        ->and(Application::factory()->rejected()->create()->canBeWithdrawn())->toBeFalse()
+        ->and(Application::factory()->rejected()->withdrawn()->create()->canBeWithdrawn())->toBeFalse();
+});
+
 test('application columns are fillable except the primary key', function () {
     $application = new Application;
 

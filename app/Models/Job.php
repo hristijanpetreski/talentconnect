@@ -103,6 +103,14 @@ class Job extends Model
     }
 
     /**
+     * Whether this posting is on the public board and can take applications.
+     */
+    public function isOpen(): bool
+    {
+        return $this->closed_at === null && ! $this->trashed();
+    }
+
+    /**
      * Narrow the public board by keyword, location, and category.
      *
      * Keyword matches the title or description. Location is a substring match.
