@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Enums\ApplicationStatus;
 use App\Http\Requests\StoreApplicationRequest;
+use App\Mail\ApplicationReceived;
+use App\Mail\NewApplicationForJob;
 use App\Models\Application;
 use App\Models\Cv;
 use App\Models\Job;
@@ -11,6 +13,8 @@ use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -24,9 +28,10 @@ class ApplicationController extends Controller
     /**
      * Copy the candidate's current CV, then store the application.
      *
-     * The copy is the file employers will download later. Replacing the CV
-     * afterwards does not change this application. Mail is intentionally not
-     * sent here.
+     * The copy is the file employers download later. Replacing the CV
+     * afterwards does not change this application. The application emails
+     * go out after the row is stored. A mail failure is logged and does
+     * not remove the application.
      */
     public function store(StoreApplicationRequest $request, Job $job): RedirectResponse
     {
@@ -41,7 +46,7 @@ class ApplicationController extends Controller
         $path = $this->copyCv($cv);
 
         try {
-            $candidate->applications()->create([
+            $application = $candidate->applications()->create([
                 'job_id' => $job->id,
                 'cv_path' => $path,
                 'cover_letter' => $this->coverLetter($request),
@@ -58,6 +63,8 @@ class ApplicationController extends Controller
 
             throw $exception;
         }
+
+        $this->sendApplicationEmails($application);
 
         return redirect()
             ->route('jobs.show', $job)
@@ -86,6 +93,34 @@ class ApplicationController extends Controller
         return redirect()
             ->route('applications.mine')
             ->with('status', __('Application withdrawn.'));
+    }
+
+    /**
+     * Email the candidate and the job owner.
+     *
+     * Each send stands alone. A failure is logged and the application stays stored.
+     */
+    private function sendApplicationEmails(Application $application): void
+    {
+        $application->load(['candidate', 'job.employer']);
+
+        try {
+            Mail::to($application->candidate)->send(new ApplicationReceived($application));
+        } catch (Throwable $exception) {
+            Log::error('Failed to send application received email.', [
+                'application_id' => $application->id,
+                'exception' => $exception,
+            ]);
+        }
+
+        try {
+            Mail::to($application->job->employer)->send(new NewApplicationForJob($application));
+        } catch (Throwable $exception) {
+            Log::error('Failed to send new application email.', [
+                'application_id' => $application->id,
+                'exception' => $exception,
+            ]);
+        }
     }
 
     /**
