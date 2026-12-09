@@ -3,6 +3,7 @@
 use App\Enums\Role;
 use App\Models\Cv;
 use App\Models\User;
+use Illuminate\Database\Eloquent\MassAssignmentException;
 use Livewire\Livewire;
 
 test('profile page is displayed', function () {
@@ -84,17 +85,17 @@ test('the profile form cannot change role or company name', function () {
         ->and($user->role)->toBe(Role::Employer)
         ->and($user->company_name)->toBe('Horizon Labs');
 
-    $user->fill([
+    expect(fn () => $user->fill([
         'role' => Role::Candidate->value,
         'company_name' => 'Other Co',
         'name' => 'Changed Again',
-    ])->save();
+    ]))->toThrow(MassAssignmentException::class);
 
     $user->refresh();
 
     expect($user->role)->toBe(Role::Employer)
         ->and($user->company_name)->toBe('Horizon Labs')
-        ->and($user->name)->toBe('Changed Again');
+        ->and($user->name)->toBe('Elena Kostova');
 });
 
 test('a candidate can save a phone number and a preferred category', function () {
