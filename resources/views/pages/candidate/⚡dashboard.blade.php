@@ -44,9 +44,8 @@ new #[Title('Candidate dashboard')] class extends Component {
     {
         $user = auth()->user();
 
-        if (! $user instanceof User) {
-            abort(403);
-        }
+        // Auth and role:candidate middleware already guard this page.
+        assert($user instanceof User);
 
         return $user;
     }

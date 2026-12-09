@@ -454,6 +454,8 @@ test('the seeded it candidate sees it jobs first and every application', functio
     $candidate = User::query()->where('email', 'ivana@talentconnect.test')->firstOrFail();
     $titles = suggestedJobTitles($candidate);
 
+    $candidate->load('applications.job');
+
     expect($candidate->applications)->toHaveCount(3)
         ->and($candidate->preferred_category)->toBe('IT')
         ->and($candidate->suggestedJobs()->pluck('title')->all())->toBe($titles)
