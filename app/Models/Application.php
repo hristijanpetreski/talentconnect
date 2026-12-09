@@ -15,13 +15,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * A candidate's application to one job.
  *
- * `cv_path` is a copy of the CV taken at apply time. `withdrawn_at` is
- * independent of `status`: a withdrawn application keeps its status.
+ * `cv_path` and `original_name` are the CV copy taken at apply time.
+ * `withdrawn_at` is independent of `status`: a withdrawn application keeps its status.
  *
  * @property int $id
  * @property int $job_id
  * @property int $user_id
  * @property string $cv_path
+ * @property string $original_name
  * @property string|null $cover_letter
  * @property ApplicationStatus $status
  * @property CarbonImmutable|null $withdrawn_at
@@ -34,6 +35,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'job_id',
     'user_id',
     'cv_path',
+    'original_name',
     'cover_letter',
     'status',
     'withdrawn_at',

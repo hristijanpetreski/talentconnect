@@ -92,19 +92,24 @@ new #[Title('My applications')] class extends Component {
                                 </div>
                             </td>
                             <td class="px-4 py-3">
-                                @if ($application->canBeWithdrawn() && ! $application->isWithdrawn())
-                                    <form
-                                        method="POST"
-                                        action="{{ route('applications.withdraw', $application) }}"
-                                        onsubmit="return confirm(@js(__('Withdraw this application?')))"
-                                    >
-                                        @csrf
-                                        @method('PATCH')
-                                        <flux:button type="submit" size="sm" variant="ghost" data-test="withdraw-{{ $application->id }}">
-                                            {{ __('Withdraw') }}
-                                        </flux:button>
-                                    </form>
-                                @endif
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <flux:button :href="route('applications.cv', $application)" size="sm" variant="ghost">
+                                        {{ __('Download CV') }}
+                                    </flux:button>
+                                    @if ($application->canBeWithdrawn() && ! $application->isWithdrawn())
+                                        <form
+                                            method="POST"
+                                            action="{{ route('applications.withdraw', $application) }}"
+                                            onsubmit="return confirm(@js(__('Withdraw this application?')))"
+                                        >
+                                            @csrf
+                                            @method('PATCH')
+                                            <flux:button type="submit" size="sm" variant="ghost" data-test="withdraw-{{ $application->id }}">
+                                                {{ __('Withdraw') }}
+                                            </flux:button>
+                                        </form>
+                                    @endif
+                                </div>
                             </td>
                         </tr>
                     @endforeach

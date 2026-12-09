@@ -205,6 +205,13 @@ test('an invalid status is rejected', function (array $payload) {
         ->assertRedirect(route('employer.applications.show', $application))
         ->assertInvalid(['status']);
 
+    $this->actingAs($owner)
+        ->from(route('employer.applications.show', $application))
+        ->followingRedirects()
+        ->patch(route('employer.applications.status', $application), $payload)
+        ->assertOk()
+        ->assertSee('data-test="status-error"', false);
+
     $after = Application::query()->findOrFail($application->id);
 
     expect($after->getRawOriginal('status'))->toBe('new')

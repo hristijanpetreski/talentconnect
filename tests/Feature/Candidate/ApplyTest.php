@@ -137,6 +137,7 @@ test('a candidate with a cv can apply', function () {
         ->and($application->status)->toBe(ApplicationStatus::New)
         ->and($application->withdrawn_at)->toBeNull()
         ->and($application->cv_path)->toMatch('/^applications\/[0-9a-fA-F-]{36}\.pdf$/')
+        ->and($application->original_name)->toBe('cv.pdf')
         ->and($application->cv_path)->not->toBe($cv->path)
         ->and(Storage::disk('local')->get($application->cv_path))->toBe('%PDF-1.4 original')
         ->and(Storage::disk('local')->get($cv->path))->toBe('%PDF-1.4 original');
@@ -170,8 +171,10 @@ test('a later cv replace does not change the application copy', function () {
     ]);
 
     expect($application->refresh()->cv_path)->toBe($copiedPath)
+        ->and($application->original_name)->toBe('cv.pdf')
         ->and(Storage::disk('local')->get($copiedPath))->toBe('%PDF-1.4 original')
-        ->and(Storage::disk('local')->get($cv->path))->toBe('%PDF-1.4 replacement');
+        ->and(Storage::disk('local')->get($cv->path))->toBe('%PDF-1.4 replacement')
+        ->and($cv->original_name)->toBe('replacement.pdf');
 });
 
 test('the cover letter is optional and a blank one is stored as null', function () {
