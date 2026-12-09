@@ -1,11 +1,19 @@
 <?php
 
 use App\Enums\ApplicationStatus;
+use App\Mail\ApplicationReceived;
+use App\Mail\ApplicationShortlisted;
+use App\Mail\NewApplicationForJob;
 use App\Models\Application;
 use App\Models\Job;
 use App\Models\User;
+use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Mail\Events\MessageSending;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Testing\Fakes\MailFake;
 
 function employerStatusFormHtml(string $html, int $applicationId): string
 {
@@ -120,7 +128,9 @@ test('a status change is still there after reload', function () {
             ->and(employerStatusSelectIsDisabled($listForm))->toBeFalse();
     }
 
-    Mail::assertNothingSent();
+    Mail::assertSent(ApplicationShortlisted::class, $application->candidate->email);
+    Mail::assertSentTimes(ApplicationShortlisted::class, 1);
+    Mail::assertNothingQueued();
 });
 
 test('guests candidates and other employers cannot change a status', function () {
@@ -296,4 +306,151 @@ test('the status route is throttled', function () {
 
     expect($application->refresh()->status)->toBe(ApplicationStatus::Shortlisted)
         ->and($application->getRawOriginal('updated_at'))->toBe($updatedAt);
+});
+
+test('changing the status to shortlisted emails the candidate once', function (array $employer, string $company) {
+    Mail::fake();
+
+    $owner = User::factory()->employer()->create($employer);
+    $candidate = User::factory()->candidate()->create(['name' => 'Ivana Trajkovska']);
+    $job = Job::factory()->for($owner, 'employer')->create(['title' => 'Backend Developer']);
+    $application = Application::factory()->for($job)->for($candidate, 'candidate')->reviewed()->create();
+
+    $this->actingAs($owner)
+        ->patch(route('employer.applications.status', $application), [
+            'status' => ApplicationStatus::Shortlisted->value,
+        ])
+        ->assertRedirect()
+        ->assertSessionHas('status', 'Status updated.');
+
+    expect($application->refresh()->status)->toBe(ApplicationStatus::Shortlisted);
+
+    $line = "You've been shortlisted for {$job->title} at {$company}.";
+    $applicationsUrl = route('applications.mine');
+
+    Mail::assertSent(ApplicationShortlisted::class, $candidate->email);
+    Mail::assertNotSent(ApplicationShortlisted::class, $owner->email);
+    Mail::assertNotSent(ApplicationReceived::class);
+    Mail::assertNotSent(NewApplicationForJob::class);
+    Mail::assertSentTimes(ApplicationShortlisted::class, 1);
+    Mail::assertNothingQueued();
+
+    Mail::assertSent(ApplicationShortlisted::class, function (ApplicationShortlisted $mail) use ($line, $applicationsUrl): bool {
+        $mail->assertHasSubject($line)
+            ->assertSeeInHtml($line, escape: false)
+            ->assertSeeInHtml($applicationsUrl);
+
+        return true;
+    });
+})->with([
+    'company name' => [['name' => 'Elena Kostova', 'company_name' => 'Horizon Labs'], 'Horizon Labs'],
+    'missing company name' => [['name' => 'Elena Kostova', 'company_name' => null], 'Elena Kostova'],
+    'blank company name' => [['name' => 'Elena Kostova', 'company_name' => '   '], 'Elena Kostova'],
+]);
+
+test('saving shortlisted again does not send another email', function () {
+    Mail::fake();
+
+    $owner = User::factory()->employer()->create();
+    $candidate = User::factory()->candidate()->create();
+    $job = Job::factory()->for($owner, 'employer')->create();
+    $application = Application::factory()->for($job)->for($candidate, 'candidate')->shortlisted()->create();
+
+    $this->actingAs($owner)
+        ->patch(route('employer.applications.status', $application), [
+            'status' => ApplicationStatus::Shortlisted->value,
+        ])
+        ->assertRedirect()
+        ->assertSessionHas('status', 'Status updated.');
+
+    expect($application->refresh()->status)->toBe(ApplicationStatus::Shortlisted);
+
+    Mail::assertNothingSent();
+
+    $this->patch(route('employer.applications.status', $application), [
+        'status' => ApplicationStatus::Reviewed->value,
+    ])->assertRedirect();
+
+    Mail::assertNothingSent();
+
+    $this->patch(route('employer.applications.status', $application), [
+        'status' => ApplicationStatus::Shortlisted->value,
+    ])->assertRedirect();
+
+    expect($application->refresh()->status)->toBe(ApplicationStatus::Shortlisted);
+
+    Mail::assertSent(ApplicationShortlisted::class, $candidate->email);
+    Mail::assertSentTimes(ApplicationShortlisted::class, 1);
+    Mail::assertNothingQueued();
+});
+
+test('other status changes do not send email', function (ApplicationStatus $from, ApplicationStatus $to) {
+    Mail::fake();
+
+    $owner = User::factory()->employer()->create();
+    $application = Application::factory()
+        ->for(Job::factory()->for($owner, 'employer'))
+        ->create(['status' => $from]);
+
+    $this->actingAs($owner)
+        ->patch(route('employer.applications.status', $application), [
+            'status' => $to->value,
+        ])
+        ->assertRedirect()
+        ->assertSessionHas('status', 'Status updated.');
+
+    expect($application->refresh()->status)->toBe($to);
+
+    Mail::assertNothingSent();
+    Mail::assertNothingQueued();
+})->with([
+    'new to reviewed' => [ApplicationStatus::New, ApplicationStatus::Reviewed],
+    'reviewed to rejected' => [ApplicationStatus::Reviewed, ApplicationStatus::Rejected],
+    'rejected to new' => [ApplicationStatus::Rejected, ApplicationStatus::New],
+    'shortlisted to rejected' => [ApplicationStatus::Shortlisted, ApplicationStatus::Rejected],
+    'reviewed saved again' => [ApplicationStatus::Reviewed, ApplicationStatus::Reviewed],
+]);
+
+test('a shortlist mail failure keeps the status and logs the error', function () {
+    Mail::fake();
+
+    $mailer = Mail::getFacadeRoot();
+
+    expect($mailer)->toBeInstanceOf(MailFake::class);
+
+    // The fake records mail instead of sending it. Restore the mailer so the send can fail.
+    Mail::swap($mailer->manager);
+    app()->forgetInstance('mailer');
+
+    Event::listen(MessageSending::class, function (): never {
+        throw new RuntimeException('smtp down');
+    });
+
+    /** @var list<MessageLogged> $errors */
+    $errors = [];
+
+    Log::listen(function (MessageLogged $event) use (&$errors): void {
+        if ($event->level === 'error') {
+            $errors[] = $event;
+        }
+    });
+
+    $owner = User::factory()->employer()->create(['company_name' => 'Horizon Labs']);
+    $candidate = User::factory()->candidate()->create();
+    $job = Job::factory()->for($owner, 'employer')->create();
+    $application = Application::factory()->for($job)->for($candidate, 'candidate')->reviewed()->create();
+
+    $this->actingAs($owner)
+        ->patch(route('employer.applications.status', $application), [
+            'status' => ApplicationStatus::Shortlisted->value,
+        ])
+        ->assertRedirect()
+        ->assertSessionHas('status', 'Status updated.');
+
+    expect($application->refresh()->status)->toBe(ApplicationStatus::Shortlisted)
+        ->and($errors)->toHaveCount(1)
+        ->and($errors[0]->message)->toBe('Failed to send application shortlisted email.')
+        ->and($errors[0]->context['application_id'])->toBe($application->id)
+        ->and($errors[0]->context['exception'])->toBeInstanceOf(RuntimeException::class)
+        ->and($errors[0]->context['exception']->getMessage())->toBe('smtp down');
 });
