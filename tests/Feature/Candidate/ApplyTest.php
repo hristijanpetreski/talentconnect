@@ -1,15 +1,22 @@
 <?php
 
 use App\Enums\ApplicationStatus;
+use App\Mail\ApplicationReceived;
+use App\Mail\NewApplicationForJob;
 use App\Models\Application;
 use App\Models\Cv;
 use App\Models\Job;
 use App\Models\User;
+use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Support\Testing\Fakes\MailFake;
 
 /**
  * Put a private CV on the faked local disk and attach it to the candidate.
@@ -42,10 +49,6 @@ function applicationCopies(): Collection
 beforeEach(function () {
     Storage::fake('local');
     Mail::fake();
-});
-
-afterEach(function () {
-    Mail::assertNothingSent();
 });
 
 test('the job detail page shows each audience state', function () {
@@ -141,8 +144,6 @@ test('a candidate with a cv can apply', function () {
         ->and($application->cv_path)->not->toBe($cv->path)
         ->and(Storage::disk('local')->get($application->cv_path))->toBe('%PDF-1.4 original')
         ->and(Storage::disk('local')->get($cv->path))->toBe('%PDF-1.4 original');
-
-    Mail::assertNothingSent();
 
     $this->actingAs($candidate)
         ->get(route('jobs.show', $job))
@@ -338,4 +339,97 @@ test('the apply route is throttled', function () {
     $this->post(route('applications.store', $job))->assertTooManyRequests();
 
     expect(Application::query()->count())->toBe(0);
+});
+
+test('applying sends the received and new application emails to the right people', function (array $employer, string $company) {
+    $owner = User::factory()->employer()->create($employer);
+    $job = Job::factory()->for($owner, 'employer')->create(['title' => 'Backend Developer']);
+    $candidate = User::factory()->candidate()->create(['name' => 'Ivana Trajkovska']);
+    giveCandidateACv($candidate);
+
+    $this->actingAs($candidate)
+        ->post(route('applications.store', $job), [
+            'cover_letter' => 'I would like to join the team.',
+        ])
+        ->assertRedirect(route('jobs.show', $job))
+        ->assertSessionHas('status', 'Application sent.');
+
+    $application = Application::query()->sole();
+    $received = "We received your application for {$job->title} at {$company}.";
+    $notice = "{$candidate->name} applied for {$job->title}.";
+    $applicationUrl = route('employer.applications.show', $application);
+
+    Mail::assertSent(ApplicationReceived::class, $candidate->email);
+    Mail::assertNotSent(ApplicationReceived::class, $owner->email);
+    Mail::assertSent(NewApplicationForJob::class, $owner->email);
+    Mail::assertNotSent(NewApplicationForJob::class, $candidate->email);
+    Mail::assertSentCount(2);
+    Mail::assertNothingQueued();
+
+    Mail::assertSent(ApplicationReceived::class, function (ApplicationReceived $mail) use ($received): bool {
+        $mail->assertHasSubject($received)
+            ->assertSeeInHtml($received);
+
+        return true;
+    });
+
+    Mail::assertSent(NewApplicationForJob::class, function (NewApplicationForJob $mail) use ($notice, $applicationUrl): bool {
+        $mail->assertHasSubject($notice)
+            ->assertSeeInHtml($notice)
+            ->assertSeeInHtml($applicationUrl);
+
+        return true;
+    });
+})->with([
+    'company name' => [['name' => 'Elena Kostova', 'company_name' => 'Horizon Labs'], 'Horizon Labs'],
+    'missing company name' => [['name' => 'Elena Kostova', 'company_name' => null], 'Elena Kostova'],
+    'blank company name' => [['name' => 'Elena Kostova', 'company_name' => '   '], 'Elena Kostova'],
+]);
+
+test('a mail failure keeps the application and logs the error', function () {
+    $mailer = Mail::getFacadeRoot();
+
+    expect($mailer)->toBeInstanceOf(MailFake::class);
+
+    // The fake records mail instead of sending it. Restore the mailer so the send can fail.
+    Mail::swap($mailer->manager);
+    app()->forgetInstance('mailer');
+
+    Event::listen(MessageSending::class, function (): never {
+        throw new RuntimeException('smtp down');
+    });
+
+    /** @var list<MessageLogged> $errors */
+    $errors = [];
+
+    Log::listen(function (MessageLogged $event) use (&$errors): void {
+        if ($event->level === 'error') {
+            $errors[] = $event;
+        }
+    });
+
+    $owner = User::factory()->employer()->create(['company_name' => 'Horizon Labs']);
+    $job = Job::factory()->for($owner, 'employer')->create();
+    $candidate = User::factory()->candidate()->create();
+    giveCandidateACv($candidate, '%PDF-1.4 original');
+
+    $this->actingAs($candidate)
+        ->post(route('applications.store', $job))
+        ->assertRedirect(route('jobs.show', $job))
+        ->assertSessionHas('status', 'Application sent.');
+
+    $application = Application::query()->sole();
+
+    expect($application->user_id)->toBe($candidate->id)
+        ->and($application->job_id)->toBe($job->id)
+        ->and(Storage::disk('local')->exists($application->cv_path))->toBeTrue()
+        ->and($errors)->toHaveCount(2)
+        ->and($errors[0]->message)->toBe('Failed to send application received email.')
+        ->and($errors[0]->context['application_id'])->toBe($application->id)
+        ->and($errors[0]->context['exception'])->toBeInstanceOf(RuntimeException::class)
+        ->and($errors[0]->context['exception']->getMessage())->toBe('smtp down')
+        ->and($errors[1]->message)->toBe('Failed to send new application email.')
+        ->and($errors[1]->context['application_id'])->toBe($application->id)
+        ->and($errors[1]->context['exception'])->toBeInstanceOf(RuntimeException::class)
+        ->and($errors[1]->context['exception']->getMessage())->toBe('smtp down');
 });
