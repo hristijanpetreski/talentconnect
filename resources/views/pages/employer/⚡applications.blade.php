@@ -74,6 +74,10 @@ new #[Title('Applicants')] class extends Component {
         </flux:button>
     </div>
 
+    @if (is_string(session('status')) && session('status') !== '')
+        <flux:callout variant="success" icon="check-circle" :text="session('status')" data-test="status-message" />
+    @endif
+
     <div class="space-y-2">
         <flux:text>{{ __('Filter by status') }}</flux:text>
         <div class="flex flex-wrap gap-2">
@@ -140,6 +144,9 @@ new #[Title('Applicants')] class extends Component {
                                     @if ($application->isWithdrawn())
                                         <flux:badge size="sm" data-test="withdrawn-{{ $application->id }}">{{ __('Withdrawn') }}</flux:badge>
                                     @endif
+                                </div>
+                                <div class="mt-2">
+                                    <x-employer.application-status-form :application="$application" :show-label="false" />
                                 </div>
                             </td>
                         </tr>

@@ -22,6 +22,20 @@ class ApplicationPolicy
     }
 
     /**
+     * The employer who owns the job may change the status, unless it was withdrawn.
+     */
+    public function update(User $user, Application $application): bool
+    {
+        if ($application->isWithdrawn()) {
+            return false;
+        }
+
+        $application->loadMissing('job');
+
+        return $user->isEmployer() && $user->id === $application->job->user_id;
+    }
+
+    /**
      * The candidate who applied may withdraw, unless the employer has rejected it.
      *
      * An application that is already withdrawn still passes. The action then
