@@ -3,6 +3,7 @@
 use App\Http\Controllers\ApplicationController;
 use App\Http\Controllers\CvController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Employer\ApplicationController as EmployerApplicationController;
 use App\Http\Controllers\Employer\JobController;
 use Illuminate\Support\Facades\Route;
 
@@ -42,6 +43,9 @@ Route::middleware(['auth', 'verified', 'role:employer'])->prefix('employer')->na
     Route::patch('jobs/{job}/restore', [JobController::class, 'restore'])->withTrashed()->name('jobs.restore');
     Route::livewire('jobs/{job}/applications', 'pages::employer.applications')->name('applications.index');
     Route::livewire('applications/{application}', 'pages::employer.application')->name('applications.show');
+    Route::patch('applications/{application}/status', [EmployerApplicationController::class, 'updateStatus'])
+        ->middleware('throttle:10,1')
+        ->name('applications.status');
 });
 
 require __DIR__.'/settings.php';

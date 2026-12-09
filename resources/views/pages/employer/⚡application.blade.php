@@ -17,9 +17,7 @@ new class extends Component {
     }
 
     /**
-     * Show the application without writing to it.
-     *
-     * A status of new stays new. Withdrawn applications stay withdrawn.
+     * Show the application. Rendering does not change the stored status.
      */
     public function rendering(View $view): void
     {
@@ -44,6 +42,10 @@ new class extends Component {
         @endif
     </div>
 
+    @if (is_string(session('status')) && session('status') !== '')
+        <flux:callout variant="success" icon="check-circle" :text="session('status')" data-test="status-message" />
+    @endif
+
     <div class="flex flex-wrap items-start justify-between gap-4">
         <div class="space-y-1">
             <flux:heading size="xl" level="1">{{ $application->candidate->name }}</flux:heading>
@@ -57,6 +59,8 @@ new class extends Component {
             @endif
         </div>
     </div>
+
+    <x-employer.application-status-form :application="$application" />
 
     <dl class="grid gap-4 sm:grid-cols-2">
         <div class="space-y-1">
