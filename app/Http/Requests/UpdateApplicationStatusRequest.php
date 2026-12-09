@@ -6,8 +6,10 @@ use App\Enums\ApplicationStatus;
 use App\Models\Application;
 use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class UpdateApplicationStatusRequest extends FormRequest
 {
@@ -32,5 +34,23 @@ class UpdateApplicationStatusRequest extends FormRequest
         return [
             'status' => ['required', Rule::enum(ApplicationStatus::class)],
         ];
+    }
+
+    /**
+     * Keep the error on the row that was submitted.
+     *
+     * The applicant list renders one form per application. A shared error bag
+     * would show this failure on every row.
+     */
+    protected function failedValidation(Validator $validator): void
+    {
+        $applicationId = $this->input('application_id');
+        $bag = (is_int($applicationId) || (is_string($applicationId) && ctype_digit($applicationId)))
+            ? 'application-'.$applicationId
+            : 'default';
+
+        throw (new ValidationException($validator))
+            ->errorBag($bag)
+            ->redirectTo($this->getRedirectUrl());
     }
 }

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ApplicationController;
 use App\Http\Controllers\CvController;
+use App\Http\Controllers\CvDownloadController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Employer\ApplicationController as EmployerApplicationController;
 use App\Http\Controllers\Employer\JobController;
@@ -47,5 +48,9 @@ Route::middleware(['auth', 'verified', 'role:employer'])->prefix('employer')->na
         ->middleware('throttle:10,1')
         ->name('applications.status');
 });
+
+Route::get('applications/{application}/cv', CvDownloadController::class)
+    ->middleware(['auth', 'verified'])
+    ->name('applications.cv');
 
 require __DIR__.'/settings.php';

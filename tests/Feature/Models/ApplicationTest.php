@@ -93,6 +93,7 @@ test('application columns are fillable except the primary key', function () {
     expect($application->isFillable('job_id'))->toBeTrue()
         ->and($application->isFillable('user_id'))->toBeTrue()
         ->and($application->isFillable('cv_path'))->toBeTrue()
+        ->and($application->isFillable('original_name'))->toBeTrue()
         ->and($application->isFillable('cover_letter'))->toBeTrue()
         ->and($application->isFillable('status'))->toBeTrue()
         ->and($application->isFillable('withdrawn_at'))->toBeTrue()

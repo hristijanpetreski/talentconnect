@@ -57,6 +57,9 @@ new class extends Component {
             @if ($application->isWithdrawn())
                 <flux:badge data-test="withdrawn-badge">{{ __('Withdrawn') }}</flux:badge>
             @endif
+            <flux:button :href="route('applications.cv', $application)" size="sm">
+                {{ __('Download CV') }}
+            </flux:button>
         </div>
     </div>
 

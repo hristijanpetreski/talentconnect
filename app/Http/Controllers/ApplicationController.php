@@ -44,6 +44,7 @@ class ApplicationController extends Controller
             $candidate->applications()->create([
                 'job_id' => $job->id,
                 'cv_path' => $path,
+                'original_name' => $cv->original_name,
                 'cover_letter' => $this->coverLetter($request),
                 'status' => ApplicationStatus::New,
             ]);
