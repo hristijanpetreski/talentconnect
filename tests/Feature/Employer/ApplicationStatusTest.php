@@ -111,9 +111,11 @@ test('a status change is still there after reload', function () {
 
         expect($detailForm)->toContain('value="'.$status->value.'" selected')
             ->and($detailForm)->toContain('type="submit"')
+            ->and($detailForm)->toContain('requestSubmit')
             ->and($detailForm)->toContain('value="PATCH"')
             ->and(employerStatusSelectIsDisabled($detailForm))->toBeFalse()
             ->and($listForm)->toContain('value="'.$status->value.'" selected')
+            ->and($listForm)->toContain('requestSubmit')
             ->and($listForm)->toContain(route('employer.applications.status', $application))
             ->and(employerStatusSelectIsDisabled($listForm))->toBeFalse();
     }
@@ -199,18 +201,20 @@ test('an invalid status is rejected', function (array $payload) {
     ]);
     $before = Application::query()->findOrFail($application->id);
 
+    $payload['application_id'] = $application->id;
+
     $this->actingAs($owner)
         ->from(route('employer.applications.show', $application))
         ->patch(route('employer.applications.status', $application), $payload)
         ->assertRedirect(route('employer.applications.show', $application))
-        ->assertInvalid(['status']);
+        ->assertInvalid(['status'], 'application-'.$application->id);
 
     $this->actingAs($owner)
         ->from(route('employer.applications.show', $application))
         ->followingRedirects()
         ->patch(route('employer.applications.status', $application), $payload)
         ->assertOk()
-        ->assertSee('data-test="status-error"', false);
+        ->assertSee('data-test="status-error-'.$application->id.'"', false);
 
     $after = Application::query()->findOrFail($application->id);
 
@@ -222,6 +226,37 @@ test('an invalid status is rejected', function (array $payload) {
     'missing' => [[]],
     'wrong case' => [['status' => 'Reviewed']],
 ]);
+
+test('an invalid status error stays on the submitted row', function () {
+    $owner = User::factory()->employer()->create();
+    $job = Job::factory()->for($owner, 'employer')->create(['title' => 'Backend role']);
+    $submitted = Application::factory()->for($job)->create([
+        'status' => ApplicationStatus::New,
+    ]);
+    $other = Application::factory()->for($job)->reviewed()->create();
+
+    $page = $this->actingAs($owner)
+        ->from(route('employer.applications.index', $job))
+        ->followingRedirects()
+        ->patch(route('employer.applications.status', $submitted), [
+            'status' => 'hired',
+            'application_id' => $submitted->id,
+        ])
+        ->assertOk()
+        ->assertSee('Backend role');
+
+    $submittedForm = employerStatusFormHtml($page->getContent(), $submitted->id);
+    $otherForm = employerStatusFormHtml($page->getContent(), $other->id);
+
+    expect($submittedForm)->toContain('data-test="status-error-'.$submitted->id.'"')
+        ->and($submittedForm)->toContain('The selected status is invalid.')
+        ->and($submittedForm)->not->toContain('value="new" selected')
+        ->and($otherForm)->not->toContain('status-error')
+        ->and($otherForm)->not->toContain('The selected status is invalid.')
+        ->and($otherForm)->toContain('value="reviewed" selected')
+        ->and($submitted->refresh()->status)->toBe(ApplicationStatus::New)
+        ->and($other->refresh()->status)->toBe(ApplicationStatus::Reviewed);
+});
 
 test('the status route is throttled', function () {
     $route = Route::getRoutes()->getByName('employer.applications.status');

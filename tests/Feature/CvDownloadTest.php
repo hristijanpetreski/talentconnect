@@ -41,7 +41,7 @@ test('the job owner and the applicant can download the cv from apply time', func
 
     expect($application->refresh()->original_name)->toBe('Mina-CV.pdf')
         ->and($application->cv_path)->not->toBe($cv->path)
-        ->and(Storage::get($application->cv_path))->toBe('%PDF-1.4 apply-time');
+        ->and(Storage::disk('local')->get($application->cv_path))->toBe('%PDF-1.4 apply-time');
 
     $this->actingAsGuest()
         ->get(route('applications.cv', $application))

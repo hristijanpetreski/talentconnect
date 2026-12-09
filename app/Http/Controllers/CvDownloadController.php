@@ -21,10 +21,10 @@ class CvDownloadController extends Controller
     {
         $this->authorize('view', $application);
 
-        if (! Storage::exists($application->cv_path)) {
+        if (! Storage::disk('local')->exists($application->cv_path)) {
             abort(404);
         }
 
-        return Storage::download($application->cv_path, $application->original_name);
+        return Storage::disk('local')->download($application->cv_path, $application->original_name);
     }
 }
