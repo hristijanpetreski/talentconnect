@@ -66,14 +66,6 @@ test('the seeded demo script can be walked over http', function () {
 
     expect($job->refresh()->views)->toBe(1);
 
-    $this->get(route('jobs.index', [
-        'keyword' => 'Demo Support',
-        'category' => 'IT',
-    ]))
-        ->assertOk()
-        ->assertSee('Demo Support Engineer')
-        ->assertDontSee('Marketing Coordinator');
-
     $this->post(route('login.store'), [
         'email' => $ivana->email,
         'password' => 'password',
@@ -87,6 +79,14 @@ test('the seeded demo script can be walked over http', function () {
         ->assertSee('Frontend Developer');
 
     expect(substr_count($dashboard->getContent(), 'data-test="suggested-job-'))->toBe(5);
+
+    $this->get(route('jobs.index', [
+        'keyword' => 'Demo Support',
+        'category' => 'IT',
+    ]))
+        ->assertOk()
+        ->assertSee('Demo Support Engineer')
+        ->assertDontSee('Marketing Coordinator');
 
     $this->get(route('jobs.show', $job))
         ->assertOk()
