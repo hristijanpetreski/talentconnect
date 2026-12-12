@@ -1,4 +1,14 @@
 <x-layouts::auth :title="__('Register')">
+    <x-slot:illustration>
+        <img
+            src="{{ asset('images/register-job-board.svg') }}"
+            alt=""
+            width="640"
+            height="640"
+            class="aspect-square h-auto w-full"
+        />
+    </x-slot:illustration>
+
     <div class="flex flex-col gap-6">
         <x-auth-header :title="__('Create an account')" :description="__('Enter your details below to create your account')" />
 
@@ -9,7 +19,7 @@
             method="POST"
             action="{{ route('register.store') }}"
             class="flex flex-col gap-6"
-            x-data="{ role: @js(old('role', '')) }"
+            x-data="{ role: @js(old('role', \App\Enums\Role::Candidate->value)) }"
         >
             @csrf
             <!-- Name -->
@@ -35,41 +45,14 @@
                 placeholder="email@example.com"
             />
 
-            <fieldset class="space-y-3">
-                <legend class="text-sm font-medium text-zinc-800 dark:text-white">{{ __('I am') }}</legend>
-
-                <div class="flex flex-col gap-2">
-                    <label class="flex items-center gap-2 text-sm text-zinc-700 dark:text-zinc-200">
-                        <input
-                            type="radio"
-                            name="role"
-                            value="{{ \App\Enums\Role::Employer->value }}"
-                            class="size-4 border-zinc-300 text-zinc-800 focus:ring-zinc-800 dark:border-zinc-600 dark:bg-zinc-900"
-                            x-model="role"
-                            @checked(old('role') === \App\Enums\Role::Employer->value)
-                            required
-                        />
-                        <span>{{ __("I'm hiring") }}</span>
-                    </label>
-
-                    <label class="flex items-center gap-2 text-sm text-zinc-700 dark:text-zinc-200">
-                        <input
-                            type="radio"
-                            name="role"
-                            value="{{ \App\Enums\Role::Candidate->value }}"
-                            class="size-4 border-zinc-300 text-zinc-800 focus:ring-zinc-800 dark:border-zinc-600 dark:bg-zinc-900"
-                            x-model="role"
-                            @checked(old('role') === \App\Enums\Role::Candidate->value)
-                            required
-                        />
-                        <span>{{ __("I'm looking for a job") }}</span>
-                    </label>
-                </div>
-
-                @error('role')
-                    <p class="text-sm font-medium text-red-500 dark:text-red-400">{{ $message }}</p>
-                @enderror
-            </fieldset>
+            <flux:select name="role" :label="__('I am')" required x-model="role">
+                <option value="{{ \App\Enums\Role::Candidate->value }}" @selected(old('role', \App\Enums\Role::Candidate->value) === \App\Enums\Role::Candidate->value)>
+                    {{ __('Looking for a job') }}
+                </option>
+                <option value="{{ \App\Enums\Role::Employer->value }}" @selected(old('role', \App\Enums\Role::Candidate->value) === \App\Enums\Role::Employer->value)>
+                    {{ __('Hiring') }}
+                </option>
+            </flux:select>
 
             <div x-show="role === '{{ \App\Enums\Role::Employer->value }}'" x-cloak>
                 <flux:input

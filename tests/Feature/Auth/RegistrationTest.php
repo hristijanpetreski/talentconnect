@@ -13,12 +13,17 @@ test('registration screen can be rendered', function () {
     $response = $this->get(route('register'));
 
     $response->assertOk()
-        ->assertSee("I'm hiring")
-        ->assertSee("I'm looking for a job")
+        ->assertSee('Hiring')
+        ->assertSee('Looking for a job')
         ->assertSee('name="role"', false)
+        ->assertSee('value="candidate" selected', false)
+        ->assertDontSee('value="employer" selected', false)
+        ->assertSee('<select', false)
         ->assertSee('name="company_name"', false)
         ->assertSee('x-show', false)
-        ->assertSee('x-cloak', false);
+        ->assertSee('x-cloak', false)
+        ->assertSee('images/register-job-board.svg', false)
+        ->assertSee('hidden md:flex', false);
 });
 
 test('new users can register', function () {

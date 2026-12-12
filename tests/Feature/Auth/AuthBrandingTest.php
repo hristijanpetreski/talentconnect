@@ -19,12 +19,15 @@ test('auth pages show the talentconnect logo and brand colours', function () {
         ->assertSee('dark:bg-navy', false)
         ->assertSee('var(--color-teal)', false)
         ->assertDontSee('Sign in with a passkey')
+        ->assertDontSee('register-job-board.svg', false)
         ->assertSee('Email address');
 
     $this->get(route('register'))
         ->assertOk()
         ->assertSee($logo, false)
-        ->assertSee('dark:bg-navy', false);
+        ->assertSee('dark:bg-navy', false)
+        ->assertSee('register-job-board.svg', false)
+        ->assertSee('md:grid-cols-2', false);
 
     $this->get(route('password.request'))
         ->assertOk()
