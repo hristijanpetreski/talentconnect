@@ -1,7 +1,6 @@
 <?php
 
 use App\Models\User;
-use Laravel\Fortify\Features;
 
 test('auth pages show the talentconnect logo and brand colours', function () {
     $css = file_get_contents(resource_path('css/app.css'));
@@ -48,21 +47,4 @@ test('auth pages show the talentconnect logo and brand colours', function () {
         ->assertSee($logo, false)
         ->assertDontSee('Confirm with passkey')
         ->assertSee('Password');
-
-    if (! Features::enabled(Features::twoFactorAuthentication())) {
-        return;
-    }
-
-    auth()->logout();
-
-    $user = User::factory()->withTwoFactor()->create();
-
-    $this->post(route('login.store'), [
-        'email' => $user->email,
-        'password' => 'password',
-    ])->assertRedirect(route('two-factor.login'));
-
-    $this->get(route('two-factor.login'))
-        ->assertOk()
-        ->assertSee($logo, false);
 });

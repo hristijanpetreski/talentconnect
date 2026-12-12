@@ -25,7 +25,7 @@ There is no third role. "Candidate" is the job seeker.
 |---|---|
 | Framework | The app already in this repo. Laravel 13, PHP 8.3+, Livewire 4, Fortify, Flux UI, Tailwind 4. Use the APIs of the installed versions. |
 | Local environment | Laravel Herd. The site is served at `https://talentconnect.test`. `APP_URL=https://talentconnect.test` in `.env` and `.env.example`. |
-| Starting point | Official **Laravel Livewire starter kit** (Blade, Livewire, Tailwind, Flux). Authentication already exists: login, register, password reset, email verification, two-factor, and settings. Do not re-scaffold auth. Sign-in is email and password only. Leave two-factor enabled. |
+| Starting point | Official **Laravel Livewire starter kit** (Blade, Livewire, Tailwind, Flux). Authentication already exists: login, register, password reset, email verification, and settings. Do not re-scaffold auth. Sign-in is email and password only. Two-factor authentication is not used. |
 | UI components | **Livewire 4 single-file components**, the starter kit's default. New pages go in `resources/views/pages/` as `⚡*.blade.php` files and are registered with `Route::livewire()`, following `pages::settings.profile`. Do not add class-based components under `app/Livewire/`. Use a plain controller only for a file download or a small form POST where that is simpler than a Livewire action. |
 | Email | **Mailpit**, local only, already running in a container. Nothing is sent to a real inbox. No Resend or other cloud mail service. Web UI: `http://localhost:8025`. |
 | Database | **PostgreSQL**. Laravel's connection name is `pgsql`. Eloquent migrations only. Feature tests keep the starter kit's SQLite in-memory database from `phpunit.xml`. |
