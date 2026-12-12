@@ -18,7 +18,8 @@ test('auth pages show the talentconnect logo and brand colours', function () {
         ->assertSee('class="dark"', false)
         ->assertSee('dark:bg-navy', false)
         ->assertSee('var(--color-teal)', false)
-        ->assertSee('Sign in with a passkey');
+        ->assertDontSee('Sign in with a passkey')
+        ->assertSee('Email address');
 
     $this->get(route('register'))
         ->assertOk()
@@ -42,7 +43,8 @@ test('auth pages show the talentconnect logo and brand colours', function () {
         ->get(route('password.confirm'))
         ->assertOk()
         ->assertSee($logo, false)
-        ->assertSee('Confirm with passkey');
+        ->assertDontSee('Confirm with passkey')
+        ->assertSee('Password');
 
     if (! Features::enabled(Features::twoFactorAuthentication())) {
         return;

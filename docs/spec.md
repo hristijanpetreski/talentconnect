@@ -25,7 +25,7 @@ There is no third role. "Candidate" is the job seeker.
 |---|---|
 | Framework | The app already in this repo. Laravel 13, PHP 8.3+, Livewire 4, Fortify, Flux UI, Tailwind 4. Use the APIs of the installed versions. |
 | Local environment | Laravel Herd. The site is served at `https://talentconnect.test`. `APP_URL=https://talentconnect.test` in `.env` and `.env.example`. |
-| Starting point | Official **Laravel Livewire starter kit** (Blade, Livewire, Tailwind, Flux). Authentication already exists: login, register, password reset, email verification, passkeys, two-factor, and settings. Do not re-scaffold auth. Leave passkeys and two-factor enabled. |
+| Starting point | Official **Laravel Livewire starter kit** (Blade, Livewire, Tailwind, Flux). Authentication already exists: login, register, password reset, email verification, two-factor, and settings. Do not re-scaffold auth. Sign-in is email and password only. Leave two-factor enabled. |
 | UI components | **Livewire 4 single-file components**, the starter kit's default. New pages go in `resources/views/pages/` as `⚡*.blade.php` files and are registered with `Route::livewire()`, following `pages::settings.profile`. Do not add class-based components under `app/Livewire/`. Use a plain controller only for a file download or a small form POST where that is simpler than a Livewire action. |
 | Email | **Mailpit**, local only, already running in a container. Nothing is sent to a real inbox. No Resend or other cloud mail service. Web UI: `http://localhost:8025`. |
 | Database | **PostgreSQL**. Laravel's connection name is `pgsql`. Eloquent migrations only. Feature tests keep the starter kit's SQLite in-memory database from `phpunit.xml`. |
@@ -247,8 +247,7 @@ This page does not track impressions. Views and applicant counts are the perform
 - Restyle the existing login, register, forgot-password, and reset-password pages with TalentConnect branding: the logo (`public/images/talentconnect-logo.svg`), navy `#1E2A4A`, and teal `#14B8A6`.
 - Add those two colors as Tailwind theme tokens in `resources/css/app.css`. Keep the starter kit's dark mode.
 - The register form adds a required role choice and, for employers, an optional company name field. Show or hide company name with Alpine, which Livewire already includes.
-- One login page for both roles.
-- Keep the existing passkey prompt on the login page.
+- One login page for both roles. Email and password only.
 
 **Acceptance:** after a new user verifies their email, an employer lands on the employer dashboard and a candidate lands on the candidate dashboard. The role is stored. The auth pages show the logo and the two brand colors.
 

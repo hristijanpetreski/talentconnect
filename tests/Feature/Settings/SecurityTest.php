@@ -12,9 +12,6 @@ beforeEach(function () {
         'confirm' => true,
         'confirmPassword' => true,
     ]);
-    Features::passkeys([
-        'confirmPassword' => true,
-    ]);
 });
 
 test('security settings page can be rendered', function () {
@@ -26,8 +23,8 @@ test('security settings page can be rendered', function () {
 
     $response->assertOk();
 
-    $response->assertSee('Passkeys');
-    $response->assertSee('No passkeys yet');
+    $response->assertDontSee('Passkeys');
+    $response->assertDontSee('Sign in with a passkey');
     $response->assertSee('Two-factor authentication');
     $response->assertSee('Enable 2FA');
 });
@@ -51,8 +48,7 @@ test('security settings page renders without two factor when feature is disabled
         ->get(route('security.edit'))
         ->assertOk()
         ->assertSee('Update password')
-        ->assertDontSee('Manage your passkeys for passwordless sign-in')
-        ->assertDontSee('Add a passkey to sign in without a password')
+        ->assertDontSee('Passkeys')
         ->assertDontSee('Two-factor authentication');
 });
 
