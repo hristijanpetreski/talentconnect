@@ -47,7 +47,7 @@ test('verified users skip the email verification screen', function () {
     $candidate = User::factory()->create();
     $employer = User::factory()->employer()->create();
 
-    $this->actingAs($candidate)
+    $dashboard = $this->actingAs($candidate)
         ->get(route('candidate.dashboard'))
         ->assertOk()
         ->assertSee('Candidate dashboard')
@@ -62,10 +62,12 @@ test('verified users skip the email verification screen', function () {
         ->assertSee('Jobs')
         ->assertSee('My applications')
         ->assertSee(route('applications.mine'), false)
-        ->assertSee('Settings')
+        ->assertSee(route('profile.edit'), false)
         ->assertSee('Log out')
         ->assertDontSee('Post a job')
         ->assertSee('/jobs', false);
+
+    expect(substr_count($dashboard->getContent(), 'Settings'))->toBe(1);
 
     $this->actingAs($employer)
         ->get(route('employer.dashboard'))

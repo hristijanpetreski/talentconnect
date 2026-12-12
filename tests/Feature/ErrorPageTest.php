@@ -73,7 +73,7 @@ test('an unknown url renders the branded not found page', function () {
     );
 });
 
-test('the public header uses the talentconnect logo without repeating the home actions', function () {
+test('the home page keeps a single log in and register, and jobs use the app header', function () {
     $logo = asset('images/talentconnect-logo.svg');
 
     $home = $this->get(route('home'))->assertOk()->assertSee($logo, false);
@@ -82,6 +82,9 @@ test('the public header uses the talentconnect logo without repeating the home a
     expect(substr_count($home->getContent(), 'Log in'))->toBe(1)
         ->and(substr_count($home->getContent(), 'Register'))->toBe(1)
         ->and(substr_count($jobs->getContent(), 'Log in'))->toBe(1)
+        ->and($jobs->getContent())->toContain('data-flux-main-inset')
         ->and($jobs->getContent())->toContain(route('login'))
-        ->and($jobs->getContent())->toContain(route('register'));
+        ->and($jobs->getContent())->toContain(route('register'))
+        ->and($jobs->getContent())->not->toContain('Log out')
+        ->and($jobs->getContent())->not->toContain(route('dashboard'));
 });

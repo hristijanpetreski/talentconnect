@@ -8,7 +8,6 @@
     $onJobs = request()->routeIs('jobs.*') || request()->is('jobs', 'jobs/*');
     $onApplications = request()->routeIs('applications.mine');
     $onPostJob = request()->routeIs('employer.jobs.create', 'employer.jobs.edit');
-    $onSettings = request()->routeIs('profile.edit', 'security.edit', 'appearance.edit');
 @endphp
 
 @if ($variant === 'navbar')
@@ -28,9 +27,6 @@
             {{ __('Post a job') }}
         </flux:navbar.item>
     @endif
-    <flux:navbar.item icon="cog" :href="route('profile.edit')" :current="$onSettings" wire:navigate>
-        {{ __('Settings') }}
-    </flux:navbar.item>
 @else
     <flux:sidebar.item icon="home" :href="route('dashboard')" :current="$onDashboard" wire:navigate>
         {{ __('Dashboard') }}
@@ -48,7 +44,4 @@
             {{ __('Post a job') }}
         </flux:sidebar.item>
     @endif
-    <flux:sidebar.item icon="cog" :href="route('profile.edit')" :current="$onSettings" wire:navigate>
-        {{ __('Settings') }}
-    </flux:sidebar.item>
 @endif

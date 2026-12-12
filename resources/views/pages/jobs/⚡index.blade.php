@@ -9,7 +9,7 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 
-new #[Layout('layouts::public')] #[Title('Jobs')] class extends Component {
+new #[Layout('layouts::app')] #[Title('Jobs')] class extends Component {
     use WithPagination;
 
     #[Url(except: '')]
