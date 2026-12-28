@@ -43,7 +43,7 @@ new #[Title('Applicants')] class extends Component {
     public function applications(): LengthAwarePaginator
     {
         $query = $this->job->applications()
-            ->with('candidate')
+            ->with(['candidate', 'job'])
             ->latest()
             ->orderByDesc('id');
         $status = $this->selectedStatus;

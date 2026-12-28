@@ -204,6 +204,31 @@ test('a withdrawn application cannot be updated and its status control is disabl
         ->and($detailForm)->not->toContain('requestSubmit');
 });
 
+test('shortlisting is confirmed in a modal because it emails the candidate', function () {
+    $owner = User::factory()->employer()->create();
+    $job = Job::factory()->for($owner, 'employer')->create(['title' => 'Backend role']);
+    $new = Application::factory()->for($job)
+        ->for(User::factory()->candidate()->create(['name' => 'Mina Petrova']), 'candidate')
+        ->create(['status' => ApplicationStatus::New]);
+    $shortlisted = Application::factory()->for($job)->shortlisted()->create();
+    $withdrawn = Application::factory()->for($job)->withdrawn()->create();
+
+    $this->actingAs($owner);
+
+    $list = $this->get(route('employer.applications.index', $job))->assertOk()->getContent();
+    $detail = $this->get(route('employer.applications.show', $new))->assertOk()->getContent();
+
+    foreach ([$list, $detail] as $html) {
+        expect(employerStatusFormHtml($html, $new->id))
+            ->toContain('data-modal="shortlist-application-'.$new->id.'"')
+            ->toContain('Mina Petrova will be emailed that they were shortlisted for Backend role.')
+            ->toContain('data-test="confirm-shortlist-'.$new->id.'"');
+    }
+
+    expect(employerStatusFormHtml($list, $shortlisted->id))->not->toContain('data-modal=')
+        ->and(employerStatusFormHtml($list, $withdrawn->id))->not->toContain('data-modal=');
+});
+
 test('an invalid status is rejected', function (array $payload) {
     $owner = User::factory()->employer()->create();
     $application = Application::factory()->for(Job::factory()->for($owner, 'employer'))->create([
