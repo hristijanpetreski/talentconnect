@@ -188,9 +188,7 @@ new #[Title('Profile settings')] class extends Component {
                         </flux:text>
 
                         @if (session('status') === 'verification-link-sent')
-                            <flux:text class="mt-2 font-medium !dark:text-green-400 !text-green-600">
-                                {{ __('A new verification link has been sent to your email address.') }}
-                            </flux:text>
+                            <flux:callout class="mt-4" variant="success" icon="check-circle" :text="__('A new verification link has been sent to your email address.')" />
                         @endif
                     </div>
                 @endif
@@ -206,9 +204,9 @@ new #[Title('Profile settings')] class extends Component {
                 />
 
                 <flux:select wire:model="preferred_category" :label="__('Preferred category')" data-test="profile-preferred-category">
-                    <option value="">{{ __('No preference') }}</option>
+                    <flux:select.option value="">{{ __('No preference') }}</flux:select.option>
                     @foreach ($this->categories as $category)
-                        <option value="{{ $category }}">{{ $category }}</option>
+                        <flux:select.option :value="$category">{{ $category }}</flux:select.option>
                     @endforeach
                 </flux:select>
             @endif
@@ -240,15 +238,13 @@ new #[Title('Profile settings')] class extends Component {
                 </div>
 
                 @if (session('cv_status'))
-                    <flux:text class="font-medium text-green-600 dark:text-green-400" data-test="cv-status">
-                        {{ session('cv_status') }}
-                    </flux:text>
+                    <flux:callout variant="success" icon="check-circle" :text="session('cv_status')" data-test="cv-status" />
                 @endif
 
                 @if ($this->currentCv)
-                    <p class="text-sm text-zinc-700 dark:text-zinc-200" data-test="cv-filename">
+                    <flux:text variant="strong" data-test="cv-filename">
                         {{ __('Current file:') }} {{ $this->currentCv->original_name }}
-                    </p>
+                    </flux:text>
                 @endif
 
                 <flux:input
