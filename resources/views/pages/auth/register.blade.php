@@ -1,12 +1,6 @@
 <x-layouts::auth :title="__('Register')">
     <x-slot:illustration>
-        <img
-            src="{{ asset('images/register-job-board.svg') }}"
-            alt=""
-            width="640"
-            height="640"
-            class="aspect-square h-auto w-full"
-        />
+        <x-auth-illustration />
     </x-slot:illustration>
 
     <div class="flex flex-col gap-6">
@@ -96,9 +90,9 @@
             </div>
         </form>
 
-        <div class="space-x-1 rtl:space-x-reverse text-center text-sm text-zinc-600 dark:text-zinc-400">
-            <span>{{ __('Already have an account?') }}</span>
+        <flux:text class="text-center">
+            {{ __('Already have an account?') }}
             <flux:link :href="route('login')" wire:navigate>{{ __('Log in') }}</flux:link>
-        </div>
+        </flux:text>
     </div>
 </x-layouts::auth>
