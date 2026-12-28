@@ -16,12 +16,8 @@
             <flux:sidebar.toggle class="lg:hidden" icon="bars-2" inset="left" />
 
             <flux:brand :href="$brandHref" wire:navigate class="max-lg:hidden">
-                <x-slot name="logo" class="bg-white px-1.5">
-                    <img
-                        src="{{ asset('images/talentconnect-logo.svg') }}"
-                        alt="{{ config('app.name', 'TalentConnect') }}"
-                        class="h-6 w-auto"
-                    />
+                <x-slot name="logo" class="h-7 rounded-none">
+                    <x-logo class="h-7" />
                 </x-slot>
             </flux:brand>
 
@@ -54,12 +50,8 @@
         <flux:sidebar sticky collapsible="mobile" class="lg:hidden bg-zinc-50 dark:bg-zinc-900">
             <flux:sidebar.header>
                 <flux:brand :href="$brandHref" wire:navigate class="me-0">
-                    <x-slot name="logo" class="bg-white px-1.5">
-                        <img
-                            src="{{ asset('images/talentconnect-logo.svg') }}"
-                            alt="{{ config('app.name', 'TalentConnect') }}"
-                            class="h-6 w-auto"
-                        />
+                    <x-slot name="logo" class="h-7 rounded-none">
+                        <x-logo class="h-7" />
                     </x-slot>
                 </flux:brand>
                 <flux:sidebar.collapse class="in-data-flux-sidebar-on-desktop:not-in-data-flux-sidebar-collapsed-desktop:-mr-2" />

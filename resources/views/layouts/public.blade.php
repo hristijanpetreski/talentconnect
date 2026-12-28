@@ -6,12 +6,8 @@
     <body class="min-h-dvh bg-zinc-50 dark:bg-zinc-900">
         <flux:header container class="bg-zinc-50 dark:bg-zinc-900">
             <flux:brand :href="route('home')" class="shrink-0 max-sm:me-0">
-                <x-slot name="logo" class="bg-white sm:px-1.5">
-                    <img
-                        src="{{ asset('images/talentconnect-logo.svg') }}"
-                        alt="{{ config('app.name', 'TalentConnect') }}"
-                        class="h-6 w-auto"
-                    />
+                <x-slot name="logo" class="h-7 rounded-none">
+                    <x-logo class="h-7" />
                 </x-slot>
             </flux:brand>
 

@@ -1,11 +1,7 @@
 <x-layouts::public>
     <div class="space-y-10">
         <section class="rounded-2xl bg-navy px-6 py-12 text-center sm:px-10">
-            <img
-                src="{{ asset('images/talentconnect-logo.svg') }}"
-                alt="{{ config('app.name', 'TalentConnect') }}"
-                class="mx-auto h-14 w-auto rounded-md bg-white px-3 py-1.5"
-            />
+            <x-logo on-dark class="mx-auto h-9 sm:h-12" />
 
             <flux:heading level="1" size="xl" class="mt-6 !text-white">
                 {{ __('A job board for employers and candidates.') }}
