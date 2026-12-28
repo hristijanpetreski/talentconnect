@@ -78,9 +78,11 @@ new #[Layout('layouts::app')] class extends Component {
 }; ?>
 
 <div class="space-y-8">
-    <flux:link :href="route('jobs.index')" class="text-sm" variant="ghost">
-        {{ __('Back to jobs') }}
-    </flux:link>
+    <div>
+        <flux:button :href="route('jobs.index')" size="sm" variant="ghost" icon="arrow-left" inset="left">
+            {{ __('Back to jobs') }}
+        </flux:button>
+    </div>
 
     <header class="flex flex-wrap items-start justify-between gap-4">
         <div class="space-y-2">
@@ -95,33 +97,35 @@ new #[Layout('layouts::app')] class extends Component {
         @endif
     </header>
 
-    <dl class="grid gap-4 sm:grid-cols-2">
-        <div>
-            <dt class="text-sm text-zinc-500 dark:text-zinc-400">{{ __('Location') }}</dt>
-            <dd class="mt-1">{{ $job->location }}</dd>
-        </div>
-        <div>
-            <dt class="text-sm text-zinc-500 dark:text-zinc-400">{{ __('Category') }}</dt>
-            <dd class="mt-1">{{ $job->category }}</dd>
-        </div>
-        <div>
-            <dt class="text-sm text-zinc-500 dark:text-zinc-400">{{ __('Type') }}</dt>
-            <dd class="mt-1">{{ $job->employment_type->label() }}</dd>
-        </div>
-        <div>
-            <dt class="text-sm text-zinc-500 dark:text-zinc-400">{{ __('Salary') }}</dt>
-            <dd class="mt-1">{{ filled($job->salary) ? $job->salary : __('Not listed') }}</dd>
-        </div>
-        <div>
-            <dt class="text-sm text-zinc-500 dark:text-zinc-400">{{ __('Posted') }}</dt>
-            <dd class="mt-1">{{ $job->created_at?->toFormattedDateString() }}</dd>
-        </div>
-    </dl>
+    <flux:card>
+        <dl class="grid gap-4 sm:grid-cols-2">
+            <div>
+                <dt><flux:text>{{ __('Location') }}</flux:text></dt>
+                <dd class="mt-1"><flux:text variant="strong">{{ $job->location }}</flux:text></dd>
+            </div>
+            <div>
+                <dt><flux:text>{{ __('Category') }}</flux:text></dt>
+                <dd class="mt-1"><flux:text variant="strong">{{ $job->category }}</flux:text></dd>
+            </div>
+            <div>
+                <dt><flux:text>{{ __('Type') }}</flux:text></dt>
+                <dd class="mt-1"><flux:text variant="strong">{{ $job->employment_type->label() }}</flux:text></dd>
+            </div>
+            <div>
+                <dt><flux:text>{{ __('Salary') }}</flux:text></dt>
+                <dd class="mt-1"><flux:text variant="strong">{{ filled($job->salary) ? $job->salary : __('Not listed') }}</flux:text></dd>
+            </div>
+            <div>
+                <dt><flux:text>{{ __('Posted') }}</flux:text></dt>
+                <dd class="mt-1"><flux:text variant="strong">{{ $job->created_at?->toFormattedDateString() }}</flux:text></dd>
+            </div>
+        </dl>
+    </flux:card>
 
     <div class="max-w-3xl whitespace-pre-line leading-relaxed">{{ $job->description }}</div>
 
     @unless (auth()->check() && auth()->user()->isEmployer())
-        <div class="max-w-xl space-y-4" data-test="apply-panel">
+        <flux:card class="max-w-xl space-y-4" data-test="apply-panel">
             @if (is_string(session('status')) && session('status') !== '')
                 <flux:callout variant="success" icon="check-circle" :text="session('status')" data-test="status-message" />
             @endif
@@ -168,6 +172,6 @@ new #[Layout('layouts::app')] class extends Component {
                     </form>
                 @endif
             @endguest
-        </div>
+        </flux:card>
     @endunless
 </div>

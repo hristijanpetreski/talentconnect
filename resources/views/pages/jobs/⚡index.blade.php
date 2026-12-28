@@ -83,6 +83,9 @@ new #[Layout('layouts::app')] #[Title('Jobs')] class extends Component {
             :label="__('Keyword')"
             type="search"
             placeholder="{{ __('Title or description') }}"
+            icon="magnifying-glass"
+            clearable
+            input:class="[&::-webkit-search-cancel-button]:hidden"
         />
 
         <flux:input
@@ -90,51 +93,57 @@ new #[Layout('layouts::app')] #[Title('Jobs')] class extends Component {
             :label="__('Location')"
             type="search"
             placeholder="{{ __('City or remote') }}"
+            icon="map-pin"
+            clearable
+            input:class="[&::-webkit-search-cancel-button]:hidden"
         />
 
         <flux:select wire:model.live="category" :label="__('Category')">
-            <option value="">{{ __('All categories') }}</option>
+            <flux:select.option value="">{{ __('All categories') }}</flux:select.option>
             @foreach ($this->categories as $name)
-                <option value="{{ $name }}">{{ $name }}</option>
+                <flux:select.option :value="$name">{{ $name }}</flux:select.option>
             @endforeach
         </flux:select>
     </form>
 
-    <ul class="space-y-4">
-        @forelse ($this->jobs as $job)
-            <li wire:key="job-{{ $job->id }}" class="rounded-xl border border-zinc-200 p-5 dark:border-zinc-700">
-                <div class="flex flex-wrap items-start justify-between gap-3">
-                    <div class="space-y-1">
-                        <flux:heading level="2" size="lg">
-                            <a href="{{ route('jobs.show', $job) }}" class="hover:underline">
-                                {{ $job->title }}
-                            </a>
-                        </flux:heading>
-                        <flux:text>{{ $job->companyName() }}</flux:text>
-                    </div>
+    @if ($this->jobs->isNotEmpty())
+        <ul wire:key="jobs-list" class="space-y-4">
+            @foreach ($this->jobs as $job)
+                <li wire:key="job-{{ $job->id }}">
+                    <flux:card>
+                        <div class="flex flex-wrap items-start justify-between gap-3">
+                            <div class="space-y-1">
+                                <flux:heading level="2" size="lg">
+                                    <flux:link :href="route('jobs.show', $job)" variant="ghost" :accent="false">{{ $job->title }}</flux:link>
+                                </flux:heading>
+                                <flux:text>{{ $job->companyName() }}</flux:text>
+                            </div>
 
-                    <flux:text>{{ $job->created_at?->toFormattedDateString() }}</flux:text>
-                </div>
+                            <flux:text>{{ $job->created_at?->toFormattedDateString() }}</flux:text>
+                        </div>
 
-                <div class="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-zinc-600 dark:text-zinc-300">
-                    <span>{{ $job->location }}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>{{ $job->category }}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>{{ $job->employment_type->label() }}</span>
-                    @if (filled($job->salary))
-                        <span aria-hidden="true">·</span>
-                        <span>{{ $job->salary }}</span>
-                    @endif
-                </div>
-            </li>
-        @empty
-            <li class="rounded-xl border border-dashed border-zinc-300 px-6 py-10 text-center dark:border-zinc-600">
-                <flux:heading level="2" size="lg">{{ __('No open jobs match your search.') }}</flux:heading>
-                <flux:text class="mt-2">{{ __('Try a different keyword, location, or category.') }}</flux:text>
-            </li>
-        @endforelse
-    </ul>
+                        <flux:text class="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1">
+                            <span>{{ $job->location }}</span>
+                            <span aria-hidden="true">·</span>
+                            <span>{{ $job->category }}</span>
+                            <span aria-hidden="true">·</span>
+                            <span>{{ $job->employment_type->label() }}</span>
+                            @if (filled($job->salary))
+                                <span aria-hidden="true">·</span>
+                                <span>{{ $job->salary }}</span>
+                            @endif
+                        </flux:text>
+                    </flux:card>
+                </li>
+            @endforeach
+        </ul>
+    @else
+        <x-empty-state
+            wire:key="jobs-empty"
+            :heading="__('No open jobs match your search.')"
+            :text="__('Try a different keyword, location, or category.')"
+        />
+    @endif
 
     @if ($this->jobs->hasPages())
         <flux:pagination :paginator="$this->jobs" />
