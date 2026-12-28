@@ -6,9 +6,10 @@ use App\Http\Controllers\CvDownloadController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Employer\ApplicationController as EmployerApplicationController;
 use App\Http\Controllers\Employer\JobController;
+use App\Http\Controllers\HomeController;
 use Illuminate\Support\Facades\Route;
 
-Route::view('/', 'home')->name('home');
+Route::get('/', HomeController::class)->name('home');
 
 Route::livewire('/jobs', 'pages::jobs.index')->name('jobs.index');
 Route::livewire('/jobs/{job}', 'pages::jobs.show')->name('jobs.show');

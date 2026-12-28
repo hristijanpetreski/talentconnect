@@ -253,8 +253,9 @@ This page does not track impressions. Views and applicant counts are the perform
 
 ### F7. Home page
 
-- `/` replaces the starter kit welcome page. It has a hero line, two cards ("For employers: post jobs and review applicants" and "For candidates: browse jobs and apply with your CV"), and buttons for "Browse jobs", "Log in", and "Register".
-- A signed-in user sees "Go to dashboard" instead of Log in and Register. That button points at `/dashboard`, and the dispatcher picks the role dashboard.
+- `/` replaces the starter kit welcome page. The hero is the logo mark at poster size, with one side for each role ("For employers: post jobs and review applicants" and "For candidates: browse jobs and apply with your CV"). Its arms link to "Browse jobs" and "Post a job". "Post a job" opens registration with the employer role selected. "Log in" and "Register" are in the header.
+- Below the hero, the page lists the three newest open jobs, the number of open jobs, and links to the categories that have open jobs.
+- A signed-in user sees "Go to dashboard" instead of Post a job, Log in, and Register. That button points at `/dashboard`, and the dispatcher picks the role dashboard.
 
 ## 5a. Basic abuse protection
 
@@ -286,7 +287,7 @@ Auth routes stay the ones Fortify and `routes/settings.php` already register. `/
 
 ```php
 // Public
-Route::view('/', 'home')->name('home');
+Route::get('/', HomeController::class)->name('home');
 Route::livewire('/jobs', 'pages::jobs.index')->name('jobs.index');
 Route::livewire('/jobs/{job}', 'pages::jobs.show')->name('jobs.show');
 

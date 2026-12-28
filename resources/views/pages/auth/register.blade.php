@@ -9,11 +9,14 @@
         <!-- Session Status -->
         <x-auth-session-status :status="session('status')" />
 
+        {{-- The home page links here with ?role=employer. --}}
+        @php($role = old('role', (\App\Enums\Role::tryFrom(request()->string('role')->value()) ?? \App\Enums\Role::Candidate)->value))
+
         <form
             method="POST"
             action="{{ route('register.store') }}"
             class="flex flex-col gap-6"
-            x-data="{ role: @js(old('role', \App\Enums\Role::Candidate->value)) }"
+            x-data="{ role: @js($role) }"
         >
             @csrf
             <!-- Name -->
@@ -40,10 +43,10 @@
             />
 
             <flux:select name="role" :label="__('I am')" required x-model="role">
-                <option value="{{ \App\Enums\Role::Candidate->value }}" @selected(old('role', \App\Enums\Role::Candidate->value) === \App\Enums\Role::Candidate->value)>
+                <option value="{{ \App\Enums\Role::Candidate->value }}" @selected($role === \App\Enums\Role::Candidate->value)>
                     {{ __('Looking for a job') }}
                 </option>
-                <option value="{{ \App\Enums\Role::Employer->value }}" @selected(old('role', \App\Enums\Role::Candidate->value) === \App\Enums\Role::Employer->value)>
+                <option value="{{ \App\Enums\Role::Employer->value }}" @selected($role === \App\Enums\Role::Employer->value)>
                     {{ __('Hiring') }}
                 </option>
             </flux:select>
