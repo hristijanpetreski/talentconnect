@@ -30,6 +30,7 @@
                 aria-label="{{ __('Status') }}"
                 data-test="status-select-{{ $application->id }}"
                 :disabled="$application->isWithdrawn()"
+                :invalid="$errors->getBag('application-'.$application->id)->has('status')"
                 :onchange="$application->isWithdrawn() ? null : 'this.form.requestSubmit()'"
             >
                 @foreach (\App\Enums\ApplicationStatus::cases() as $case)
@@ -41,11 +42,14 @@
         </div>
 
         @unless ($application->isWithdrawn())
-            <flux:button type="submit" size="sm">{{ __('Save') }}</flux:button>
+            {{-- Choosing a status submits the form, so the button is only needed without JavaScript. --}}
+            <noscript>
+                <flux:button type="submit" size="sm">{{ __('Save') }}</flux:button>
+            </noscript>
         @endunless
     </div>
 
     @error('status', 'application-'.$application->id)
-        <p class="mt-2 text-sm text-red-600 dark:text-red-400" data-test="status-error-{{ $application->id }}">{{ $message }}</p>
+        <flux:error :message="$message" data-test="status-error-{{ $application->id }}" />
     @enderror
 </form>

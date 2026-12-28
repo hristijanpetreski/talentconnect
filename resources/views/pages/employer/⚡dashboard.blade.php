@@ -4,14 +4,17 @@ use App\Enums\ApplicationStatus;
 use App\Models\Application;
 use App\Models\Job;
 use App\Models\User;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Component;
+use Livewire\WithPagination;
 
 new #[Title('Employer dashboard')] class extends Component {
+    use WithPagination;
+
     #[Url(except: '')]
     public string $filter = '';
 
@@ -43,12 +46,12 @@ new #[Title('Employer dashboard')] class extends Component {
      * `?filter=archived` lists soft-deleted jobs. Anything else is the default
      * list, which hides archived jobs.
      *
-     * @return Collection<int, Job>
+     * @return LengthAwarePaginator<int, Job>
      */
     #[Computed]
-    public function jobs(): Collection
+    public function jobs(): LengthAwarePaginator
     {
-        $jobs = $this->employer()->jobs()
+        $query = $this->employer()->jobs()
             ->withCount([
                 'applications as applicants_count' => function (Builder $query): void {
                     $query->whereNull('withdrawn_at');
@@ -61,10 +64,19 @@ new #[Title('Employer dashboard')] class extends Component {
             ->orderByDesc('id');
 
         if ($this->filter === 'archived') {
-            $jobs->onlyTrashed();
+            $query->onlyTrashed();
         }
 
-        return $jobs->get();
+        $jobs = $query->paginate(10);
+
+        // The list may have shrunk since this page was opened, so fall back to the last page.
+        if ($jobs->currentPage() > $jobs->lastPage()) {
+            $this->setPage($jobs->lastPage());
+
+            $jobs = $query->paginate(10);
+        }
+
+        return $jobs;
     }
 
     private function employer(): User
@@ -113,119 +125,152 @@ new #[Title('Employer dashboard')] class extends Component {
     @endif
 
     <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div class="rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
+        <flux:card size="sm">
             <flux:text>{{ __('Open jobs') }}</flux:text>
             <p class="mt-1 text-2xl font-semibold" data-test="open-jobs">{{ $this->stats['open'] }}</p>
-        </div>
-        <div class="rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
+        </flux:card>
+        <flux:card size="sm">
             <flux:text>{{ __('Closed jobs') }}</flux:text>
             <p class="mt-1 text-2xl font-semibold" data-test="closed-jobs">{{ $this->stats['closed'] }}</p>
-        </div>
-        <div class="rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
+        </flux:card>
+        <flux:card size="sm">
             <flux:text>{{ __('Applicants') }}</flux:text>
             <p class="mt-1 text-2xl font-semibold" data-test="applicants">{{ $this->stats['applicants'] }}</p>
-        </div>
-        <div class="rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
+        </flux:card>
+        <flux:card size="sm">
             <flux:text>{{ __('New applicants') }}</flux:text>
             <p class="mt-1 text-2xl font-semibold" data-test="new-applicants">{{ $this->stats['newApplicants'] }}</p>
-        </div>
+        </flux:card>
     </div>
 
     <flux:text>{{ __('Withdrawn applications are excluded.') }}</flux:text>
 
-    <div class="flex flex-wrap gap-2">
-        <flux:button
-            :href="route('employer.dashboard')"
-            size="sm"
-            :variant="$this->filter === 'archived' ? 'ghost' : 'primary'"
-            wire:navigate
-        >
+    <flux:navbar scrollable aria-label="{{ __('Filter jobs') }}">
+        <flux:navbar.item :href="route('employer.dashboard')" :current="$this->filter !== 'archived'" wire:navigate>
             {{ __('Active') }}
-        </flux:button>
-        <flux:button
-            :href="route('employer.dashboard', ['filter' => 'archived'])"
-            size="sm"
-            :variant="$this->filter === 'archived' ? 'primary' : 'ghost'"
-            wire:navigate
-        >
+        </flux:navbar.item>
+        <flux:navbar.item :href="route('employer.dashboard', ['filter' => 'archived'])" :current="$this->filter === 'archived'" wire:navigate>
             {{ __('Archived') }}
-        </flux:button>
-    </div>
+        </flux:navbar.item>
+    </flux:navbar>
 
     @if ($this->jobs->isEmpty())
-        <div class="rounded-xl border border-dashed border-zinc-300 px-6 py-10 text-center dark:border-zinc-600">
-            <flux:heading level="2" size="lg">
-                {{ $this->filter === 'archived' ? __('No archived jobs.') : __('You have not posted a job yet.') }}
-            </flux:heading>
-        </div>
+        <x-empty-state :heading="$this->filter === 'archived' ? __('No archived jobs.') : __('You have not posted a job yet.')" />
     @else
-        <div class="overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-700">
-            <table class="min-w-full text-sm">
-                <caption class="sr-only">
-                    {{ $this->filter === 'archived' ? __('Archived jobs') : __('Your jobs') }}
-                </caption>
-                <thead class="bg-zinc-50 text-left text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400">
-                    <tr>
-                        <th scope="col" class="px-4 py-3 font-medium">{{ __('Title') }}</th>
-                        <th scope="col" class="px-4 py-3 font-medium">{{ __('Status') }}</th>
-                        <th scope="col" class="px-4 py-3 font-medium">{{ __('Views') }}</th>
-                        <th scope="col" class="px-4 py-3 font-medium">{{ __('Applicants') }}</th>
-                        <th scope="col" class="px-4 py-3 font-medium">{{ __('New applicants') }}</th>
-                        <th scope="col" class="px-4 py-3 font-medium">{{ __('Posted') }}</th>
-                        <th scope="col" class="px-4 py-3 font-medium">{{ __('Actions') }}</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-zinc-200 dark:divide-zinc-700">
-                    @foreach ($this->jobs as $job)
-                        <tr wire:key="employer-job-{{ $job->id }}" data-test="job-row-{{ $job->id }}">
-                            <td class="px-4 py-3 font-medium">{{ $job->title }}</td>
-                            <td class="px-4 py-3" data-test="job-{{ $job->id }}-status">{{ $job->closed_at === null ? __('Open') : __('Closed') }}</td>
-                            <td class="px-4 py-3" data-test="job-{{ $job->id }}-views">{{ $job->views }}</td>
-                            <td class="px-4 py-3" data-test="job-{{ $job->id }}-applicants">{{ $job->applicants_count }}</td>
-                            <td class="px-4 py-3" data-test="job-{{ $job->id }}-new-applicants">{{ $job->new_applicants_count }}</td>
-                            <td class="px-4 py-3">{{ $job->created_at?->toFormattedDateString() }}</td>
-                            <td class="px-4 py-3">
-                                <div class="flex flex-wrap items-center gap-2">
-                                    @if ($this->filter === 'archived')
-                                        <form method="POST" action="{{ route('employer.jobs.restore', $job) }}">
-                                            @csrf
-                                            @method('PATCH')
-                                            <flux:button type="submit" size="sm">{{ __('Restore') }}</flux:button>
-                                        </form>
-                                    @else
-                                        <flux:button :href="route('employer.applications.index', $job)" size="sm" wire:navigate>
-                                            {{ __('Applicants') }}
-                                        </flux:button>
-                                        <flux:button :href="route('employer.jobs.edit', $job)" size="sm" wire:navigate>
-                                            {{ __('Edit') }}
-                                        </flux:button>
+        <flux:table :paginate="$this->jobs->hasPages() ? $this->jobs : null">
+            <caption class="sr-only">
+                {{ $this->filter === 'archived' ? __('Archived jobs') : __('Your jobs') }}
+            </caption>
+            <flux:table.columns>
+                <flux:table.column scope="col">{{ __('Title') }}</flux:table.column>
+                <flux:table.column scope="col">{{ __('Status') }}</flux:table.column>
+                <flux:table.column scope="col">{{ __('Views') }}</flux:table.column>
+                <flux:table.column scope="col">{{ __('Applicants') }}</flux:table.column>
+                <flux:table.column scope="col">{{ __('New applicants') }}</flux:table.column>
+                <flux:table.column scope="col">{{ __('Posted') }}</flux:table.column>
+                <flux:table.column scope="col">{{ __('Actions') }}</flux:table.column>
+            </flux:table.columns>
+            <flux:table.rows>
+                @foreach ($this->jobs as $job)
+                    <flux:table.row wire:key="employer-job-{{ $job->id }}" data-test="job-row-{{ $job->id }}">
+                        <flux:table.cell variant="strong">{{ $job->title }}</flux:table.cell>
+                        <flux:table.cell>
+                            <flux:badge size="sm" :color="$job->closed_at === null ? 'green' : 'zinc'">
+                                <span data-test="job-{{ $job->id }}-status">{{ $job->closed_at === null ? __('Open') : __('Closed') }}</span>
+                            </flux:badge>
+                        </flux:table.cell>
+                        <flux:table.cell>
+                            <span data-test="job-{{ $job->id }}-views">{{ $job->views }}</span>
+                        </flux:table.cell>
+                        <flux:table.cell>
+                            <span data-test="job-{{ $job->id }}-applicants">{{ $job->applicants_count }}</span>
+                        </flux:table.cell>
+                        <flux:table.cell>
+                            <span data-test="job-{{ $job->id }}-new-applicants">{{ $job->new_applicants_count }}</span>
+                        </flux:table.cell>
+                        <flux:table.cell>{{ $job->created_at?->toFormattedDateString() }}</flux:table.cell>
+                        <flux:table.cell>
+                            @if ($this->filter === 'archived')
+                                <form method="POST" action="{{ route('employer.jobs.restore', $job) }}">
+                                    @csrf
+                                    @method('PATCH')
+                                    <flux:button type="submit" size="sm">{{ __('Restore') }}</flux:button>
+                                </form>
+                            @else
+                                <div class="flex items-center gap-2">
+                                    <flux:button :href="route('employer.applications.index', $job)" size="sm" wire:navigate>
+                                        {{ __('Applicants') }}
+                                    </flux:button>
 
-                                        @if ($job->closed_at === null)
-                                            <form method="POST" action="{{ route('employer.jobs.close', $job) }}">
-                                                @csrf
-                                                @method('PATCH')
-                                                <flux:button type="submit" size="sm" variant="ghost">{{ __('Close') }}</flux:button>
-                                            </form>
-                                        @else
-                                            <form method="POST" action="{{ route('employer.jobs.reopen', $job) }}">
-                                                @csrf
-                                                @method('PATCH')
-                                                <flux:button type="submit" size="sm" variant="ghost">{{ __('Reopen') }}</flux:button>
-                                            </form>
-                                        @endif
+                                    <flux:dropdown align="end">
+                                        <flux:button
+                                            size="sm"
+                                            variant="ghost"
+                                            icon="ellipsis-horizontal"
+                                            :aria-label="__('More actions for :job', ['job' => $job->title])"
+                                        />
 
-                                        <form method="POST" action="{{ route('employer.jobs.archive', $job) }}" onsubmit="return confirm(@js(__('Archive this job?')))">
-                                            @csrf
-                                            @method('DELETE')
-                                            <flux:button type="submit" size="sm" variant="ghost">{{ __('Archive') }}</flux:button>
-                                        </form>
-                                    @endif
+                                        <flux:menu>
+                                            <flux:menu.item :href="route('employer.jobs.edit', $job)" icon="pencil-square" wire:navigate>
+                                                {{ __('Edit') }}
+                                            </flux:menu.item>
+
+                                            @if ($job->closed_at === null)
+                                                <form method="POST" action="{{ route('employer.jobs.close', $job) }}" class="w-full">
+                                                    @csrf
+                                                    @method('PATCH')
+                                                    <flux:menu.item as="button" type="submit" icon="lock-closed" class="w-full cursor-pointer">
+                                                        {{ __('Close') }}
+                                                    </flux:menu.item>
+                                                </form>
+                                            @else
+                                                <form method="POST" action="{{ route('employer.jobs.reopen', $job) }}" class="w-full">
+                                                    @csrf
+                                                    @method('PATCH')
+                                                    <flux:menu.item as="button" type="submit" icon="lock-open" class="w-full cursor-pointer">
+                                                        {{ __('Reopen') }}
+                                                    </flux:menu.item>
+                                                </form>
+                                            @endif
+
+                                            <flux:menu.separator />
+
+                                            <flux:modal.trigger :name="'archive-job-'.$job->id">
+                                                <flux:menu.item as="button" variant="danger" icon="archive-box" class="cursor-pointer">
+                                                    {{ __('Archive') }}
+                                                </flux:menu.item>
+                                            </flux:modal.trigger>
+                                        </flux:menu>
+                                    </flux:dropdown>
                                 </div>
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
+
+                                <flux:modal :name="'archive-job-'.$job->id" class="max-w-lg">
+                                    <form method="POST" action="{{ route('employer.jobs.archive', $job) }}" class="space-y-6">
+                                        @csrf
+                                        @method('DELETE')
+
+                                        <div>
+                                            <flux:heading size="lg">{{ __('Archive this job?') }}</flux:heading>
+
+                                            <flux:subheading>
+                                                {{ __(':job will be removed from the job board and your active list. You can restore it from the archived list.', ['job' => $job->title]) }}
+                                            </flux:subheading>
+                                        </div>
+
+                                        <div class="flex justify-end space-x-2 rtl:space-x-reverse">
+                                            <flux:modal.close>
+                                                <flux:button variant="filled">{{ __('Cancel') }}</flux:button>
+                                            </flux:modal.close>
+
+                                            <flux:button variant="danger" type="submit">{{ __('Archive') }}</flux:button>
+                                        </div>
+                                    </form>
+                                </flux:modal>
+                            @endif
+                        </flux:table.cell>
+                    </flux:table.row>
+                @endforeach
+            </flux:table.rows>
+        </flux:table>
     @endif
 </div>

@@ -5,9 +5,11 @@ use App\Enums\EmploymentType;
 use App\Models\Application;
 use App\Models\Job;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Factories\Sequence;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
 
 /**
  * @param  array<string, mixed>  $overrides
@@ -415,6 +417,27 @@ test('archiving hides a job from the board and the default dashboard until it is
         ->assertSee('No archived jobs.');
 });
 
+test('archiving is confirmed in a modal that holds the delete form', function () {
+    $employer = User::factory()->employer()->create();
+    $job = Job::factory()->for($employer, 'employer')->create(['title' => 'Confirm role']);
+
+    $html = $this->actingAs($employer)
+        ->get(route('employer.dashboard'))
+        ->assertOk()
+        ->assertDontSee('return confirm(', false)
+        ->assertSee("\$dispatch('modal-show', { name: 'archive-job-{$job->id}' })", false)
+        ->getContent();
+
+    $matched = preg_match('/<dialog\b[^>]*data-modal="archive-job-'.$job->id.'".*?<\/dialog>/s', $html, $matches);
+
+    expect($matched)->toBe(1)
+        ->and($matches[0])->toContain('Archive this job?')
+        ->and($matches[0])->toContain('Confirm role')
+        ->and($matches[0])->toContain('action="'.route('employer.jobs.archive', $job).'"')
+        ->and($matches[0])->toContain('name="_method" value="DELETE"')
+        ->and(substr_count($html, 'action="'.route('employer.jobs.archive', $job).'"'))->toBe(1);
+});
+
 test('dashboard counts exclude withdrawn applications and other employers', function () {
     $employer = User::factory()->employer()->create();
     $open = Job::factory()->for($employer, 'employer')->create([
@@ -544,4 +567,95 @@ test('dashboard counts match the seeded applications and exclude withdrawn rows'
         ->assertSee('UX Designer')
         ->assertDontSee('Backend Developer')
         ->assertDontSee('Content Writer');
+});
+
+test('the dashboard lists ten jobs per page and its totals count every page', function (string $filter) {
+    $employer = User::factory()->employer()->create();
+    $archived = $filter === 'archived';
+    $query = array_filter(['filter' => $filter]);
+
+    $jobs = Job::factory()->for($employer, 'employer')
+        ->count(12)
+        ->sequence(fn (Sequence $sequence): array => [
+            'created_at' => now()->subDays($sequence->index),
+            'deleted_at' => $archived ? now() : null,
+        ])
+        ->create();
+
+    // Two jobs in the other list must not appear in this one.
+    $others = Job::factory()->for($employer, 'employer')->count(2)->create([
+        'created_at' => now()->addDay(),
+        'deleted_at' => $archived ? null : now(),
+    ]);
+
+    Model::preventLazyLoading();
+
+    try {
+        $first = $this->actingAs($employer)
+            ->get(route('employer.dashboard', $query))
+            ->assertOk()
+            ->assertSee('data-flux-pagination', false)
+            ->assertSee('data-test="open-jobs">'.($archived ? 2 : 12).'<', false);
+
+        // A page that is too high lands on the last one.
+        $second = $this->get(route('employer.dashboard', [...$query, 'page' => 2]))->assertOk();
+        $tooHigh = $this->get(route('employer.dashboard', [...$query, 'page' => 9]))
+            ->assertOk()
+            ->assertDontSee('You have not posted a job yet.')
+            ->assertDontSee('No archived jobs.');
+
+        $paged = Livewire::withQueryParams($query)
+            ->test('pages::employer.dashboard')
+            ->call('nextPage')
+            ->assertSet('filter', $filter)
+            ->assertSet('paginators.page', 2);
+    } finally {
+        Model::preventLazyLoading(false);
+    }
+
+    foreach ($jobs as $index => $job) {
+        $row = 'data-test="job-row-'.$job->id.'"';
+        $action = 'action="'.route($archived ? 'employer.jobs.restore' : 'employer.jobs.archive', $job).'"';
+
+        if ($index < 10) {
+            $first->assertSee($row, false);
+        } else {
+            $first->assertDontSee($row, false);
+        }
+
+        foreach ([$second, $tooHigh, $paged] as $page) {
+            if ($index < 10) {
+                $page->assertDontSee($row, false)->assertDontSee($action, false);
+            } else {
+                $page->assertSee($row, false)->assertSee($action, false);
+            }
+        }
+    }
+
+    foreach ($others as $job) {
+        $first->assertDontSee('data-test="job-row-'.$job->id.'"', false);
+        $paged->assertDontSee('data-test="job-row-'.$job->id.'"', false);
+    }
+
+    $second->assertSee('data-test="open-jobs">'.($archived ? 2 : 12).'<', false);
+})->with([
+    'active' => '',
+    'archived' => 'archived',
+]);
+
+test('the dashboard shows no pagination until a list needs a second page', function () {
+    $employer = User::factory()->employer()->create();
+
+    $this->actingAs($employer)
+        ->get(route('employer.dashboard', ['page' => 3]))
+        ->assertOk()
+        ->assertSee('You have not posted a job yet.')
+        ->assertDontSee('data-flux-pagination', false);
+
+    Job::factory()->for($employer, 'employer')->count(10)->create();
+
+    $this->get(route('employer.dashboard'))
+        ->assertOk()
+        ->assertSee('data-flux-table', false)
+        ->assertDontSee('data-flux-pagination', false);
 });

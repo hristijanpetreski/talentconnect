@@ -32,11 +32,11 @@ new class extends Component {
 <div class="flex h-full w-full flex-1 flex-col gap-6">
     <div>
         @if ($application->job->trashed())
-            <flux:button :href="route('employer.dashboard')" size="sm" variant="ghost" wire:navigate>
+            <flux:button :href="route('employer.dashboard')" size="sm" variant="ghost" icon="arrow-left" inset="left" wire:navigate>
                 {{ __('Back to dashboard') }}
             </flux:button>
         @else
-            <flux:button :href="route('employer.applications.index', $application->job)" size="sm" variant="ghost" wire:navigate>
+            <flux:button :href="route('employer.applications.index', $application->job)" size="sm" variant="ghost" icon="arrow-left" inset="left" wire:navigate>
                 {{ __('Back to applicants') }}
             </flux:button>
         @endif
@@ -65,23 +65,29 @@ new class extends Component {
 
     <x-employer.application-status-form :application="$application" />
 
-    <dl class="grid gap-4 sm:grid-cols-2">
-        <div class="space-y-1">
-            <flux:text>{{ __('Phone') }}</flux:text>
-            <p data-test="applicant-phone">
-                {{ filled($application->candidate->phone) ? $application->candidate->phone : __('Not provided') }}
-            </p>
-        </div>
-        <div class="space-y-1">
-            <flux:text>{{ __('Applied') }}</flux:text>
-            <p>{{ $application->created_at?->toFormattedDateString() }}</p>
-        </div>
-        <div class="space-y-1 sm:col-span-2">
-            <flux:text>{{ __('Job') }}</flux:text>
-            <p data-test="applicant-job">{{ $application->job->title }}</p>
-            <flux:text>{{ $application->job->companyName() }}</flux:text>
-        </div>
-    </dl>
+    <flux:card>
+        <dl class="grid gap-4 sm:grid-cols-2">
+            <div>
+                <dt><flux:text>{{ __('Phone') }}</flux:text></dt>
+                <dd class="mt-1">
+                    <flux:text variant="strong" data-test="applicant-phone">
+                        {{ filled($application->candidate->phone) ? $application->candidate->phone : __('Not provided') }}
+                    </flux:text>
+                </dd>
+            </div>
+            <div>
+                <dt><flux:text>{{ __('Applied') }}</flux:text></dt>
+                <dd class="mt-1"><flux:text variant="strong">{{ $application->created_at?->toFormattedDateString() }}</flux:text></dd>
+            </div>
+            <div class="sm:col-span-2">
+                <dt><flux:text>{{ __('Job') }}</flux:text></dt>
+                <dd class="mt-1">
+                    <flux:text variant="strong" data-test="applicant-job">{{ $application->job->title }}</flux:text>
+                    <flux:text>{{ $application->job->companyName() }}</flux:text>
+                </dd>
+            </div>
+        </dl>
+    </flux:card>
 
     <section class="space-y-2">
         <flux:heading level="2" size="lg">{{ __('Cover letter') }}</flux:heading>

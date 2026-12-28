@@ -102,19 +102,13 @@ new class extends Component {
             maxlength="100"
         />
 
-        <flux:select name="category" :label="__('Category')" required>
-            <option value="" @selected(old('category', $job?->category) === null || old('category', $job?->category) === '')>
-                {{ __('Choose a category') }}
-            </option>
+        <flux:select name="category" :label="__('Category')" :placeholder="__('Choose a category')" required>
             @foreach ($this->categories as $category)
                 <option value="{{ $category }}" @selected(old('category', $job?->category) === $category)>{{ $category }}</option>
             @endforeach
         </flux:select>
 
-        <flux:select name="employment_type" :label="__('Employment type')" required>
-            <option value="" @selected(old('employment_type', $job?->employment_type?->value) === null || old('employment_type', $job?->employment_type?->value) === '')>
-                {{ __('Choose a type') }}
-            </option>
+        <flux:select name="employment_type" :label="__('Employment type')" :placeholder="__('Choose a type')" required>
             @foreach ($this->employmentTypes as $type)
                 <option value="{{ $type->value }}" @selected(old('employment_type', $job?->employment_type?->value) === $type->value)>
                     {{ $type->label() }}

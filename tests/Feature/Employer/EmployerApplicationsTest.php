@@ -4,7 +4,9 @@ use App\Enums\ApplicationStatus;
 use App\Models\Application;
 use App\Models\Job;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Factories\Sequence;
 use Illuminate\Database\Eloquent\Model;
+use Livewire\Livewire;
 
 function employerApplicantRowTag(string $html, int $applicationId): string
 {
@@ -364,4 +366,82 @@ test('an archived job has no applicant list and its application page stays reada
 
     expect($after->getRawOriginal('status'))->toBe($before->getRawOriginal('status'))
         ->and($after->getRawOriginal('updated_at'))->toBe($before->getRawOriginal('updated_at'));
+});
+
+test('the applicant list shows ten per page and keeps the status filter', function () {
+    $owner = User::factory()->employer()->create();
+    $job = Job::factory()->for($owner, 'employer')->create();
+    $reviewed = Application::factory()->for($job)->reviewed()
+        ->count(12)
+        ->sequence(fn (Sequence $sequence): array => ['created_at' => now()->subDays($sequence->index)])
+        ->create();
+    // Older than every reviewed row, so only the filter keeps it off page 2.
+    $new = Application::factory()->for($job)->create(['created_at' => now()->subMonth()]);
+    $query = ['job' => $job, 'status' => 'reviewed'];
+
+    Model::preventLazyLoading();
+
+    try {
+        $first = $this->actingAs($owner)
+            ->get(route('employer.applications.index', $query))
+            ->assertOk()
+            ->assertSee('data-flux-pagination', false);
+        $second = $this->get(route('employer.applications.index', [...$query, 'page' => 2]))->assertOk();
+        $paged = Livewire::withQueryParams(['status' => 'reviewed'])
+            ->test('pages::employer.applications', ['job' => $job])
+            ->call('nextPage')
+            ->assertSet('status', 'reviewed')
+            ->assertSet('paginators.page', 2);
+        $unfiltered = $this->get(route('employer.applications.index', ['job' => $job, 'page' => 2]))->assertOk();
+    } finally {
+        Model::preventLazyLoading(false);
+    }
+
+    foreach ($reviewed as $index => $application) {
+        $row = 'data-test="application-row-'.$application->id.'"';
+        $action = 'action="'.route('employer.applications.status', $application).'"';
+
+        if ($index < 10) {
+            $first->assertSee($row, false);
+            $second->assertDontSee($row, false);
+            $paged->assertDontSee($row, false)->assertDontSee($action, false);
+        } else {
+            $first->assertDontSee($row, false);
+            $second->assertSee($row, false);
+            $paged->assertSee($row, false)->assertSee($action, false);
+        }
+    }
+
+    $newRow = 'data-test="application-row-'.$new->id.'"';
+    $second->assertDontSee($newRow, false);
+    $paged->assertDontSee($newRow, false);
+    $unfiltered->assertSee($newRow, false);
+});
+
+test('moving the only applicant off the last page shows the page before it', function () {
+    $owner = User::factory()->employer()->create();
+    $job = Job::factory()->for($owner, 'employer')->create();
+    $applications = Application::factory()->for($job)
+        ->count(11)
+        ->sequence(fn (Sequence $sequence): array => ['created_at' => now()->subDays($sequence->index)])
+        ->create();
+    $lastPage = route('employer.applications.index', ['job' => $job, 'status' => 'new', 'page' => 2]);
+
+    $this->actingAs($owner)
+        ->from($lastPage)
+        ->patch(route('employer.applications.status', $applications->last()), ['status' => 'reviewed'])
+        ->assertRedirect($lastPage);
+
+    $this->get($lastPage)
+        ->assertOk()
+        ->assertSee('Status updated.')
+        ->assertDontSee('No applicants with this status.')
+        ->assertSee('data-test="application-row-'.$applications->first()->id.'"', false)
+        ->assertDontSee('data-test="application-row-'.$applications->last()->id.'"', false)
+        ->assertDontSee('data-flux-pagination', false);
+
+    // A filter with no rows at all still says so, whatever the page.
+    $this->get(route('employer.applications.index', ['job' => $job, 'status' => 'rejected', 'page' => 2]))
+        ->assertOk()
+        ->assertSee('No applicants with this status.');
 });
