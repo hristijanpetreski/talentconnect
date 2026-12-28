@@ -387,6 +387,7 @@ test('archiving hides a job from the board and the default dashboard until it is
         ->assertOk()
         ->assertSee('Archive me')
         ->assertSee($job->created_at->toFormattedDateString())
+        ->assertSee('data-test="job-'.$job->id.'-status">Archived<', false)
         ->assertDontSee('Stay listed')
         ->assertSee('action="'.route('employer.jobs.restore', $job).'"', false)
         ->assertDontSee('action="'.route('employer.jobs.archive', $job).'"', false)

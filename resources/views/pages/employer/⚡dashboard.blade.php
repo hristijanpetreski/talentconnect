@@ -175,8 +175,8 @@ new #[Title('Employer dashboard')] class extends Component {
                     <flux:table.row wire:key="employer-job-{{ $job->id }}" data-test="job-row-{{ $job->id }}">
                         <flux:table.cell variant="strong">{{ $job->title }}</flux:table.cell>
                         <flux:table.cell>
-                            <flux:badge size="sm" :color="$job->closed_at === null ? 'green' : 'zinc'">
-                                <span data-test="job-{{ $job->id }}-status">{{ $job->closed_at === null ? __('Open') : __('Closed') }}</span>
+                            <flux:badge size="sm" :color="! $job->trashed() && $job->closed_at === null ? 'green' : 'zinc'">
+                                <span data-test="job-{{ $job->id }}-status">{{ $job->trashed() ? __('Archived') : ($job->closed_at === null ? __('Open') : __('Closed')) }}</span>
                             </flux:badge>
                         </flux:table.cell>
                         <flux:table.cell>
