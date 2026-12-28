@@ -2,29 +2,42 @@
 
 use App\Models\Application;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use Livewire\WithPagination;
 
 new #[Title('My applications')] class extends Component {
+    use WithPagination;
+
     /**
      * This candidate's applications, newest first.
      *
      * Archived jobs stay on the list. The public board hides them, but the
      * candidate should still see the application they sent.
      *
-     * @return Collection<int, Application>
+     * @return LengthAwarePaginator<int, Application>
      */
     #[Computed]
-    public function applications(): Collection
+    public function applications(): LengthAwarePaginator
     {
-        return $this->candidate()
+        $query = $this->candidate()
             ->applications()
             ->with('job.employer')
             ->latest()
-            ->orderByDesc('id')
-            ->get();
+            ->orderByDesc('id');
+
+        $applications = $query->paginate(10);
+
+        // The list may have shrunk since this page was opened, so fall back to the last page.
+        if ($applications->currentPage() > $applications->lastPage()) {
+            $this->setPage($applications->lastPage());
+
+            $applications = $query->paginate(10);
+        }
+
+        return $applications;
     }
 
     private function candidate(): User
@@ -50,71 +63,85 @@ new #[Title('My applications')] class extends Component {
     @endif
 
     @if ($this->applications->isEmpty())
-        <div class="rounded-xl border border-dashed border-zinc-300 px-6 py-10 text-center dark:border-zinc-600">
-            <flux:heading level="2" size="lg">{{ __('You have not applied for a job yet.') }}</flux:heading>
-            <flux:button :href="route('jobs.index')" variant="primary" class="mt-4" wire:navigate>
+        <x-empty-state :heading="__('You have not applied for a job yet.')">
+            <flux:button :href="route('jobs.index')" variant="primary" wire:navigate>
                 {{ __('Browse jobs') }}
             </flux:button>
-        </div>
+        </x-empty-state>
     @else
-        <div class="overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-700">
-            <table class="min-w-full text-sm">
-                <caption class="sr-only">{{ __('Your applications') }}</caption>
-                <thead class="bg-zinc-50 text-left text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400">
-                    <tr>
-                        <th scope="col" class="px-4 py-3 font-medium">{{ __('Job') }}</th>
-                        <th scope="col" class="px-4 py-3 font-medium">{{ __('Company') }}</th>
-                        <th scope="col" class="px-4 py-3 font-medium">{{ __('Date') }}</th>
-                        <th scope="col" class="px-4 py-3 font-medium">{{ __('Status') }}</th>
-                        <th scope="col" class="px-4 py-3 font-medium">{{ __('Actions') }}</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-zinc-200 dark:divide-zinc-700">
-                    @foreach ($this->applications as $application)
-                        <tr wire:key="application-{{ $application->id }}" data-test="application-row-{{ $application->id }}">
-                            <td class="px-4 py-3 font-medium">
-                                @if ($application->job?->isOpen())
-                                    <a href="{{ route('jobs.show', $application->job) }}" class="underline decoration-zinc-300 underline-offset-4 hover:decoration-zinc-500" wire:navigate>
-                                        {{ $application->job->title }}
-                                    </a>
-                                @else
-                                    {{ $application->job?->title }}
+        <flux:table :paginate="$this->applications->hasPages() ? $this->applications : null">
+            <caption class="sr-only">{{ __('Your applications') }}</caption>
+            <flux:table.columns>
+                <flux:table.column scope="col">{{ __('Job') }}</flux:table.column>
+                <flux:table.column scope="col">{{ __('Company') }}</flux:table.column>
+                <flux:table.column scope="col">{{ __('Date') }}</flux:table.column>
+                <flux:table.column scope="col">{{ __('Status') }}</flux:table.column>
+                <flux:table.column scope="col">{{ __('Actions') }}</flux:table.column>
+            </flux:table.columns>
+            <flux:table.rows>
+                @foreach ($this->applications as $application)
+                    <flux:table.row wire:key="application-{{ $application->id }}" data-test="application-row-{{ $application->id }}">
+                        <flux:table.cell variant="strong">
+                            @if ($application->job?->isOpen())
+                                <flux:link :href="route('jobs.show', $application->job)" :accent="false" wire:navigate>{{ $application->job->title }}</flux:link>
+                            @else
+                                {{ $application->job?->title }}
+                            @endif
+                        </flux:table.cell>
+                        <flux:table.cell>{{ $application->job?->companyName() }}</flux:table.cell>
+                        <flux:table.cell>{{ $application->created_at?->toFormattedDateString() }}</flux:table.cell>
+                        <flux:table.cell>
+                            <div class="flex flex-wrap items-center gap-2" data-test="application-{{ $application->id }}-status">
+                                <flux:badge size="sm" :color="$application->status->color()">{{ $application->status->label() }}</flux:badge>
+                                @if ($application->isWithdrawn())
+                                    <flux:badge size="sm" data-test="withdrawn-{{ $application->id }}">{{ __('Withdrawn') }}</flux:badge>
                                 @endif
-                            </td>
-                            <td class="px-4 py-3">{{ $application->job?->companyName() }}</td>
-                            <td class="px-4 py-3">{{ $application->created_at?->toFormattedDateString() }}</td>
-                            <td class="px-4 py-3" data-test="application-{{ $application->id }}-status">
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <flux:badge size="sm" :color="$application->status->color()">{{ $application->status->label() }}</flux:badge>
-                                    @if ($application->isWithdrawn())
-                                        <flux:badge size="sm" data-test="withdrawn-{{ $application->id }}">{{ __('Withdrawn') }}</flux:badge>
-                                    @endif
-                                </div>
-                            </td>
-                            <td class="px-4 py-3">
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <flux:button :href="route('applications.cv', $application)" size="sm" variant="ghost">
-                                        {{ __('Download CV') }}
-                                    </flux:button>
-                                    @if ($application->canBeWithdrawn() && ! $application->isWithdrawn())
-                                        <form
-                                            method="POST"
-                                            action="{{ route('applications.withdraw', $application) }}"
-                                            onsubmit="return confirm(@js(__('Withdraw this application?')))"
-                                        >
-                                            @csrf
-                                            @method('PATCH')
-                                            <flux:button type="submit" size="sm" variant="ghost" data-test="withdraw-{{ $application->id }}">
+                            </div>
+                        </flux:table.cell>
+                        <flux:table.cell>
+                            <div class="flex items-center gap-2">
+                                <flux:button :href="route('applications.cv', $application)" size="sm" variant="ghost">
+                                    {{ __('Download CV') }}
+                                </flux:button>
+                                @if ($application->canBeWithdrawn() && ! $application->isWithdrawn())
+                                    <flux:modal.trigger name="withdraw-application-{{ $application->id }}">
+                                        <flux:button size="sm" variant="ghost" data-test="withdraw-{{ $application->id }}">
+                                            {{ __('Withdraw') }}
+                                        </flux:button>
+                                    </flux:modal.trigger>
+                                @endif
+                            </div>
+
+                            @if ($application->canBeWithdrawn() && ! $application->isWithdrawn())
+                                <flux:modal name="withdraw-application-{{ $application->id }}" class="max-w-lg">
+                                    <form method="POST" action="{{ route('applications.withdraw', $application) }}" class="space-y-6">
+                                        @csrf
+                                        @method('PATCH')
+
+                                        <div>
+                                            <flux:heading size="lg">{{ __('Withdraw this application?') }}</flux:heading>
+
+                                            <flux:subheading>
+                                                {{ __('Your application for :job will be marked as withdrawn. You cannot apply for this job again.', ['job' => $application->job?->title]) }}
+                                            </flux:subheading>
+                                        </div>
+
+                                        <div class="flex justify-end space-x-2 rtl:space-x-reverse">
+                                            <flux:modal.close>
+                                                <flux:button variant="filled">{{ __('Cancel') }}</flux:button>
+                                            </flux:modal.close>
+
+                                            <flux:button variant="danger" type="submit" data-test="confirm-withdraw-{{ $application->id }}">
                                                 {{ __('Withdraw') }}
                                             </flux:button>
-                                        </form>
-                                    @endif
-                                </div>
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
+                                        </div>
+                                    </form>
+                                </flux:modal>
+                            @endif
+                        </flux:table.cell>
+                    </flux:table.row>
+                @endforeach
+            </flux:table.rows>
+        </flux:table>
     @endif
 </div>

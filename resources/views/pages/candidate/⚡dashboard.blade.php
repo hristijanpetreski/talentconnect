@@ -58,10 +58,10 @@ new #[Title('Candidate dashboard')] class extends Component {
     </div>
 
     <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div class="rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
+        <flux:card size="sm">
             <flux:text>{{ __('Applications') }}</flux:text>
             <p class="mt-1 text-2xl font-semibold" data-test="application-count">{{ $this->applicationCount }}</p>
-        </div>
+        </flux:card>
     </div>
 
     <flux:text>{{ __('Including withdrawn applications.') }}</flux:text>
@@ -70,39 +70,35 @@ new #[Title('Candidate dashboard')] class extends Component {
         <flux:heading level="2" size="lg">{{ __('Recent applications') }}</flux:heading>
 
         @if ($this->recentApplications->isEmpty())
-            <div class="rounded-xl border border-dashed border-zinc-300 px-6 py-10 text-center dark:border-zinc-600" data-test="applications-empty">
-                <flux:heading level="3" size="lg">{{ __('You have not applied yet.') }}</flux:heading>
-            </div>
+            <x-empty-state :heading="__('You have not applied yet.')" level="3" data-test="applications-empty" />
         @else
-            <div class="overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-700">
-                <table class="min-w-full text-sm">
-                    <caption class="sr-only">{{ __('Your recent applications') }}</caption>
-                    <thead class="bg-zinc-50 text-left text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400">
-                        <tr>
-                            <th scope="col" class="px-4 py-3 font-medium">{{ __('Job') }}</th>
-                            <th scope="col" class="px-4 py-3 font-medium">{{ __('Company') }}</th>
-                            <th scope="col" class="px-4 py-3 font-medium">{{ __('Applied') }}</th>
-                            <th scope="col" class="px-4 py-3 font-medium">{{ __('Status') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-zinc-200 dark:divide-zinc-700">
-                        @foreach ($this->recentApplications as $application)
-                            <tr wire:key="application-{{ $application->id }}" data-test="application-{{ $application->id }}">
-                                <td class="px-4 py-3 font-medium">{{ $application->job->title }}</td>
-                                <td class="px-4 py-3">{{ $application->job->companyName() }}</td>
-                                <td class="px-4 py-3">{{ $application->created_at?->toFormattedDateString() }}</td>
-                                <td class="px-4 py-3" data-test="application-{{ $application->id }}-status">
+            <flux:table>
+                <caption class="sr-only">{{ __('Your recent applications') }}</caption>
+                <flux:table.columns>
+                    <flux:table.column scope="col">{{ __('Job') }}</flux:table.column>
+                    <flux:table.column scope="col">{{ __('Company') }}</flux:table.column>
+                    <flux:table.column scope="col">{{ __('Applied') }}</flux:table.column>
+                    <flux:table.column scope="col">{{ __('Status') }}</flux:table.column>
+                </flux:table.columns>
+                <flux:table.rows>
+                    @foreach ($this->recentApplications as $application)
+                        <flux:table.row wire:key="application-{{ $application->id }}" data-test="application-{{ $application->id }}">
+                            <flux:table.cell variant="strong">{{ $application->job->title }}</flux:table.cell>
+                            <flux:table.cell>{{ $application->job->companyName() }}</flux:table.cell>
+                            <flux:table.cell>{{ $application->created_at?->toFormattedDateString() }}</flux:table.cell>
+                            <flux:table.cell>
+                                <div data-test="application-{{ $application->id }}-status">
                                     @if ($application->isWithdrawn())
                                         <flux:badge size="sm">{{ __('Withdrawn') }}</flux:badge>
                                     @else
                                         <flux:badge size="sm" :color="$application->status->color()">{{ $application->status->label() }}</flux:badge>
                                     @endif
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
+                                </div>
+                            </flux:table.cell>
+                        </flux:table.row>
+                    @endforeach
+                </flux:table.rows>
+            </flux:table>
         @endif
     </section>
 
@@ -110,27 +106,25 @@ new #[Title('Candidate dashboard')] class extends Component {
         <flux:heading level="2" size="lg">{{ __('Suggested jobs') }}</flux:heading>
 
         @if ($this->suggestedJobs->isEmpty())
-            <div class="rounded-xl border border-dashed border-zinc-300 px-6 py-10 text-center dark:border-zinc-600" data-test="suggestions-empty">
-                <flux:heading level="3" size="lg">{{ __('No open jobs to suggest.') }}</flux:heading>
-            </div>
+            <x-empty-state :heading="__('No open jobs to suggest.')" level="3" data-test="suggestions-empty" />
         @else
             <ul class="space-y-4">
                 @foreach ($this->suggestedJobs as $job)
-                    <li wire:key="suggested-job-{{ $job->id }}" data-test="suggested-job-{{ $job->id }}" class="rounded-xl border border-zinc-200 p-5 dark:border-zinc-700">
-                        <div class="flex flex-wrap items-start justify-between gap-3">
-                            <div class="space-y-1">
-                                <flux:heading level="3" size="lg">
-                                    <a href="{{ route('jobs.show', $job) }}" class="hover:underline">
-                                        {{ $job->title }}
-                                    </a>
-                                </flux:heading>
-                                <flux:text>{{ $job->companyName() }}</flux:text>
+                    <li wire:key="suggested-job-{{ $job->id }}" data-test="suggested-job-{{ $job->id }}">
+                        <flux:card>
+                            <div class="flex flex-wrap items-start justify-between gap-3">
+                                <div class="space-y-1">
+                                    <flux:heading level="3" size="lg">
+                                        <flux:link :href="route('jobs.show', $job)" variant="ghost" :accent="false">{{ $job->title }}</flux:link>
+                                    </flux:heading>
+                                    <flux:text>{{ $job->companyName() }}</flux:text>
+                                </div>
+
+                                <flux:text>{{ $job->created_at?->toFormattedDateString() }}</flux:text>
                             </div>
 
-                            <flux:text>{{ $job->created_at?->toFormattedDateString() }}</flux:text>
-                        </div>
-
-                        <flux:text class="mt-3">{{ $job->category }}</flux:text>
+                            <flux:text class="mt-3">{{ $job->category }}</flux:text>
+                        </flux:card>
                     </li>
                 @endforeach
             </ul>

@@ -4,7 +4,9 @@ use App\Enums\ApplicationStatus;
 use App\Models\Application;
 use App\Models\Job;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Factories\Sequence;
 use Illuminate\Database\Eloquent\Model;
+use Livewire\Livewire;
 
 test('guests employers and unverified candidates cannot open my applications', function () {
     $this->get(route('applications.mine'))->assertRedirect(route('login'));
@@ -156,6 +158,31 @@ test('a candidate can withdraw until the application is rejected', function () {
         ->and($rejected->status)->toBe(ApplicationStatus::Rejected);
 });
 
+test('withdrawing is confirmed in a modal that holds the patch form', function () {
+    $candidate = User::factory()->candidate()->create();
+    $job = Job::factory()->create(['title' => 'Compiler engineer']);
+    $application = Application::factory()->for($job)->for($candidate, 'candidate')->create();
+
+    $response = $this->actingAs($candidate)
+        ->get(route('applications.mine'))
+        ->assertOk()
+        ->assertDontSee('return confirm(', false);
+
+    preg_match(
+        '/<dialog[^>]*data-modal="withdraw-application-'.$application->id.'".*?<\/dialog>/s',
+        $response->getContent(),
+        $matches,
+    );
+
+    expect($matches[0] ?? '')
+        ->toContain('Withdraw this application?')
+        ->toContain('Your application for Compiler engineer will be marked as withdrawn.')
+        ->toContain('action="'.route('applications.withdraw', $application).'"')
+        ->toContain('name="_method" value="PATCH"')
+        ->toContain('name="_token"')
+        ->toContain('data-test="confirm-withdraw-'.$application->id.'"');
+});
+
 test('withdrawing an already withdrawn application does nothing', function () {
     $candidate = User::factory()->candidate()->create();
     $application = Application::factory()->for($candidate, 'candidate')->shortlisted()->withdrawn()->create();
@@ -180,4 +207,61 @@ test('withdrawing an already withdrawn application does nothing', function () {
     expect($application->withdrawn_at?->equalTo($withdrawnAt))->toBeTrue()
         ->and($application->updated_at?->equalTo($updatedAt))->toBeTrue()
         ->and($application->status)->toBe(ApplicationStatus::Shortlisted);
+});
+
+test('my applications shows ten per page', function () {
+    $candidate = User::factory()->candidate()->create();
+    $applications = Application::factory()->for($candidate, 'candidate')
+        ->count(12)
+        ->sequence(fn (Sequence $sequence): array => ['created_at' => now()->subDays($sequence->index)])
+        ->create();
+
+    Model::preventLazyLoading();
+
+    try {
+        $first = $this->actingAs($candidate)
+            ->get(route('applications.mine'))
+            ->assertOk()
+            ->assertSee('data-flux-pagination', false);
+        $second = $this->get(route('applications.mine', ['page' => 2]))->assertOk();
+        // A page that is too high lands on the last one.
+        $tooHigh = $this->get(route('applications.mine', ['page' => 9]))
+            ->assertOk()
+            ->assertDontSee('You have not applied for a job yet.');
+        $paged = Livewire::test('pages::candidate.my-applications')
+            ->call('nextPage')
+            ->assertSet('paginators.page', 2);
+    } finally {
+        Model::preventLazyLoading(false);
+    }
+
+    foreach ($applications as $index => $application) {
+        $row = 'data-test="application-row-'.$application->id.'"';
+        $action = 'action="'.route('applications.withdraw', $application).'"';
+
+        if ($index < 10) {
+            $first->assertSee($row, false);
+        } else {
+            $first->assertDontSee($row, false);
+        }
+
+        foreach ([$second, $tooHigh, $paged] as $page) {
+            if ($index < 10) {
+                $page->assertDontSee($row, false)->assertDontSee($action, false);
+            } else {
+                $page->assertSee($row, false)->assertSee($action, false);
+            }
+        }
+    }
+});
+
+test('ten applications fit on one page without pagination', function () {
+    $candidate = User::factory()->candidate()->create();
+    Application::factory()->for($candidate, 'candidate')->count(10)->create();
+
+    $this->actingAs($candidate)
+        ->get(route('applications.mine'))
+        ->assertOk()
+        ->assertSee('data-flux-table', false)
+        ->assertDontSee('data-flux-pagination', false);
 });
