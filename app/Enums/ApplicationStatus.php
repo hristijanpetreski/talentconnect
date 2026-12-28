@@ -34,4 +34,17 @@ enum ApplicationStatus: string
             self::Rejected => 'red',
         };
     }
+
+    /**
+     * The Flux icon for this status.
+     */
+    public function icon(): string
+    {
+        return match ($this) {
+            self::New => 'sparkles',
+            self::Reviewed => 'eye',
+            self::Shortlisted => 'star',
+            self::Rejected => 'x-circle',
+        };
+    }
 }

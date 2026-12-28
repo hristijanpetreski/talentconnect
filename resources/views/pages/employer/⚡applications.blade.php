@@ -90,20 +90,21 @@ new #[Title('Applicants')] class extends Component {
         <flux:callout variant="success" icon="check-circle" :text="session('status')" data-test="status-message" />
     @endif
 
-    <flux:navbar scrollable aria-label="{{ __('Filter by status') }}">
-        <flux:navbar.item :href="route('employer.applications.index', $job)" :current="$this->selectedStatus === null" wire:navigate>
+    <x-segmented-nav aria-label="{{ __('Filter by status') }}">
+        <x-segmented-nav.item icon="users" :href="route('employer.applications.index', $job)" :current="$this->selectedStatus === null" wire:navigate>
             {{ __('All') }}
-        </flux:navbar.item>
+        </x-segmented-nav.item>
         @foreach (ApplicationStatus::cases() as $case)
-            <flux:navbar.item
+            <x-segmented-nav.item
+                :icon="$case->icon()"
                 :href="route('employer.applications.index', ['job' => $job, 'status' => $case->value])"
                 :current="$this->selectedStatus === $case"
                 wire:navigate
             >
                 {{ $case->label() }}
-            </flux:navbar.item>
+            </x-segmented-nav.item>
         @endforeach
-    </flux:navbar>
+    </x-segmented-nav>
 
     @if ($this->applications->isEmpty())
         <x-empty-state

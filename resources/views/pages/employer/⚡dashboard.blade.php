@@ -145,14 +145,14 @@ new #[Title('Employer dashboard')] class extends Component {
 
     <flux:text>{{ __('Withdrawn applications are excluded.') }}</flux:text>
 
-    <flux:navbar scrollable aria-label="{{ __('Filter jobs') }}">
-        <flux:navbar.item :href="route('employer.dashboard')" :current="$this->filter !== 'archived'" wire:navigate>
+    <x-segmented-nav aria-label="{{ __('Filter jobs') }}">
+        <x-segmented-nav.item icon="briefcase" :href="route('employer.dashboard')" :current="$this->filter !== 'archived'" wire:navigate>
             {{ __('Active') }}
-        </flux:navbar.item>
-        <flux:navbar.item :href="route('employer.dashboard', ['filter' => 'archived'])" :current="$this->filter === 'archived'" wire:navigate>
+        </x-segmented-nav.item>
+        <x-segmented-nav.item icon="archive-box" :href="route('employer.dashboard', ['filter' => 'archived'])" :current="$this->filter === 'archived'" wire:navigate>
             {{ __('Archived') }}
-        </flux:navbar.item>
-    </flux:navbar>
+        </x-segmented-nav.item>
+    </x-segmented-nav>
 
     @if ($this->jobs->isEmpty())
         <x-empty-state :heading="$this->filter === 'archived' ? __('No archived jobs.') : __('You have not posted a job yet.')" />
