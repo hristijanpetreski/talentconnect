@@ -82,17 +82,49 @@ Home:
 
 ![Home](docs/screenshots/home.png)
 
+Log in:
+
+![Log in](docs/screenshots/login.png)
+
+Register:
+
+![Register](docs/screenshots/register.png)
+
 Job board:
 
 ![Job board](docs/screenshots/job-board.png)
+
+Job details:
+
+![Job details](docs/screenshots/job-details.png)
 
 Candidate dashboard:
 
 ![Candidate dashboard](docs/screenshots/candidate-dashboard.png)
 
+Applying for a job:
+
+![Applying for a job](docs/screenshots/job-apply.png)
+
+My applications:
+
+![My applications](docs/screenshots/my-applications.png)
+
+Employer dashboard:
+
+![Employer dashboard](docs/screenshots/employer-dashboard.png)
+
+Post a job:
+
+![Post a job](docs/screenshots/employer-job-form.png)
+
 Employer applicants:
 
 ![Employer applicants](docs/screenshots/employer-applicants.png)
+
+Application review:
+
+![Application review](docs/screenshots/employer-application.png)
 
 Application email, rendered the way Mailpit shows it:
 
